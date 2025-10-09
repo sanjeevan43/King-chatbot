@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - King 💙</title>
+    <title>Login - [AI Name] 💙</title>
     <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-card">
             <h1>Welcome Back 💙</h1>
-            <p>Login to continue with King</p>
+            <p>Login to continue with [AI Name]</p>
             
             <form id="loginForm">
                 <div class="form-group">
@@ -27,6 +27,7 @@
             
             <p class="auth-link">Don't have an account? <a href="register.html">Register here</a></p>
             <button type="button" id="guestLoginBtn" class="btn btn-guest">Continue as Guest</button>
+            <a href="simple-chat.html" class="btn btn-chatbot" style="margin-top: 0.5rem; display: block;">Try Simple Chat</a>
 
             <div id="errorMsg" class="error-msg hidden"></div>
         </div>
@@ -39,49 +40,8 @@
             await handleLogin();
         });
         
-        document.getElementById('guestLoginBtn').addEventListener('click', async () => {
-            const guestBtn = document.getElementById('guestLoginBtn');
-            guestBtn.textContent = 'Loading...';
-            guestBtn.disabled = true;
-            
-            try {
-                let loginResponse = await fetch('https://king-chatbot-backend.vercel.app/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: 'testuser', password: 'password123' })
-                });
-                
-                if (!loginResponse.ok) {
-                    await fetch('https://king-chatbot-backend.vercel.app/users', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            username: 'testuser',
-                            email: 'test@email.com',
-                            password: 'password123'
-                        })
-                    });
-                    
-                    loginResponse = await fetch('https://king-chatbot-backend.vercel.app/login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username: 'testuser', password: 'password123' })
-                    });
-                }
-                
-                if (loginResponse.ok) {
-                    const data = await loginResponse.json();
-                    localStorage.setItem('token', data.access_token);
-                    localStorage.setItem('isGuest', 'true');
-                    window.location.href = 'chat.html';
-                } else {
-                    throw new Error('Login failed');
-                }
-            } catch (error) {
-                guestBtn.textContent = 'Continue as Guest';
-                guestBtn.disabled = false;
-                window.location.href = 'chatbot.html';
-            }
+        document.getElementById('guestLoginBtn').addEventListener('click', () => {
+            window.location.href = 'simple-chat.html';
         });
     </script>
 </body>

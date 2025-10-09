@@ -1,5 +1,5 @@
 // Configuration
-const API_BASE_URL = 'https://king-chatbot-backend.vercel.app';
+const API_BASE_URL = 'https://hopeai-backend.vercel.app';
 
 // Global state
 let authToken = null;
@@ -7,8 +7,8 @@ let isLoading = false;
 
 // Storage keys
 const TOKEN_KEY = 'token';
-const THEME_KEY = 'theme';
-const CHAT_KEY = 'chat-messages';
+const THEME_KEY = 'ai-theme';
+const CHAT_KEY = 'ai-chat-messages';
 
 // Authentication Functions
 async function handleRegister() {
@@ -156,8 +156,8 @@ function showWelcomeMessage() {
     if (messages.length === 0) {
         const isGuest = localStorage.getItem('isGuest');
         const welcomeMessage = isGuest 
-            ? "Hey there 👋, I'm King — your caring AI friend! You're using guest mode. How are you feeling today?"
-            : "Hey there 👋, I'm King — your caring AI friend! How are you feeling today?";
+            ? "Hey there 👋, I'm [AI Name] — your caring AI friend! You're using guest mode. How are you feeling today?"
+            : "Hey there 👋, I'm [AI Name] — your caring AI friend! How are you feeling today?";
         addMessage(welcomeMessage, 'ai', false);
     }
 }

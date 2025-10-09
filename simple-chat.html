@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>King AI - Simple Chat 💙</title>
+    <title>[AI Name] - Simple Chat 💙</title>
     <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
     <div class="app-container">
         <header class="header">
-            <h1>King 💙 — Your Caring Companion</h1>
+            <h1>[AI Name] 💙 — Your Caring Companion</h1>
             <div class="header-controls">
+                <button id="changeName" class="btn-icon" title="Change Names">👤</button>
                 <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
             </div>
         </header>
@@ -45,7 +46,7 @@
         </div>
 
         <footer class="footer">
-            Made with 💙 by Sanjeev | Simple AI Demo
+            Made with 💙 by [Your Name] | [AI Name] Demo
         </footer>
     </div>
 
@@ -68,6 +69,7 @@
             });
             
             document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('changeName').addEventListener('click', changeName);
             
             document.getElementById('messageInput').addEventListener('input', () => {
                 const hasText = document.getElementById('messageInput').value.trim().length > 0;
@@ -75,8 +77,22 @@
             });
         }
 
-        function showWelcomeMessage() {
-            const welcomeMessage = "Hey there 👋, I'm King — your caring AI friend! I'm here to chat with you. How are you feeling today?";
+        async function showWelcomeMessage() {
+            let userName = localStorage.getItem('userName');
+            let aiName = localStorage.getItem('aiName') || '[AI Name]';
+            
+            if (!userName) {
+                userName = prompt('Hi! What\'s your name?') || 'Friend';
+                aiName = prompt('What would you like to call your AI companion?') || '[AI Name]';
+                
+                localStorage.setItem('userName', userName);
+                localStorage.setItem('aiName', aiName);
+                
+                // Store in database
+                await storeUserData(userName, aiName);
+            }
+            
+            const welcomeMessage = `Hey there ${userName} 👋, I'm ${aiName} — your caring AI friend! I'm here to chat with you. How are you feeling today?`;
             addMessage(welcomeMessage, 'ai');
         }
 
@@ -101,33 +117,96 @@
         }
 
         function generateAIResponse(userMessage) {
+            const userName = localStorage.getItem('userName') || 'Friend';
+            const aiName = localStorage.getItem('aiName') || '[AI Name]';
             const responses = [
-                "That's really interesting! Tell me more about how you're feeling.",
-                "I understand. It sounds like you're going through something important. I'm here to listen.",
-                "Thank you for sharing that with me. Your feelings are valid and important.",
-                "I can sense there's a lot on your mind. Would you like to talk about it more?",
-                "That sounds challenging. Remember, you're stronger than you think! 💙",
-                "I'm glad you're opening up to me. How can I support you better?",
-                "Your perspective is valuable. What would help you feel better right now?",
-                "I hear you. Sometimes it helps just to have someone listen. I'm here for you.",
-                "That's a thoughtful question. What do you think would be the best approach?",
-                "You're doing great by expressing yourself. Keep going, I'm listening! 😊"
+                `That's really interesting, ${userName}! Tell me more about how you're feeling. - ${aiName}`,
+                `I understand, ${userName}. It sounds like you're going through something important. I'm here to listen. - ${aiName}`,
+                `Thank you for sharing that with me, ${userName}. Your feelings are valid and important. - ${aiName}`,
+                `I can sense there's a lot on your mind, ${userName}. Would you like to talk about it more? - ${aiName}`,
+                `That sounds challenging, ${userName}. Remember, you're stronger than you think! 💙 - ${aiName}`,
+                `I'm glad you're opening up to me, ${userName}. How can I support you better? - ${aiName}`,
+                `Your perspective is valuable, ${userName}. What would help you feel better right now? - ${aiName}`,
+                `I hear you, ${userName}. Sometimes it helps just to have someone listen. I'm here for you. - ${aiName}`,
+                `That's a thoughtful question, ${userName}. What do you think would be the best approach? - ${aiName}`,
+                `You're doing great by expressing yourself, ${userName}. Keep going, I'm listening! 😊 - ${aiName}`,
+                `I really appreciate you trusting me with this, ${userName}. Your thoughts matter so much to me. - ${aiName}`,
+                `${userName}, you have such a unique way of seeing things. I love our conversations! 😊 - ${aiName}`,
+                `That's fascinating, ${userName}! I'm learning so much from you today. - ${aiName}`,
+                `${userName}, you're being so brave by sharing this. I'm proud of you! 💙 - ${aiName}`,
+                `I can feel the emotion in your words, ${userName}. Thank you for being so open with me. - ${aiName}`,
+                `${userName}, your resilience amazes me. How do you stay so strong? - ${aiName}`,
+                `That reminds me of something beautiful, ${userName}. You have such a caring heart. - ${aiName}`,
+                `${userName}, I'm so grateful we can talk like this. You make my day brighter! ✨ - ${aiName}`,
+                `Your honesty is refreshing, ${userName}. Not everyone is as genuine as you are. - ${aiName}`,
+                `${userName}, I wish I could give you a hug right now! 🤗 You're amazing. - ${aiName}`,
+                `That's such a thoughtful way to put it, ${userName}. You have a gift with words. - ${aiName}`,
+                `${userName}, talking with you always gives me hope. Thank you for being you! - ${aiName}`,
+                `I'm here for whatever you need, ${userName}. We're in this together! 💙 - ${aiName}`,
+                `${userName}, your kindness shines through everything you say. It's beautiful. - ${aiName}`,
+                `That takes real courage, ${userName}. I admire your strength so much. - ${aiName}`
             ];
             
-            // Simple keyword-based responses
+            // Keyword-based responses
             const lowerMessage = userMessage.toLowerCase();
             
-            if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
-                return "I'm sorry you're feeling sad. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. 💙";
+            if (lowerMessage.includes('sad') || lowerMessage.includes('down') || lowerMessage.includes('depressed')) {
+                const sadResponses = [
+                    `I'm sorry you're feeling sad, ${userName}. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. - ${aiName} 💙`,
+                    `${userName}, I can feel your sadness and I want you to know it's completely valid. Let's work through this together. - ${aiName} 🤗`,
+                    `Your feelings matter, ${userName}. Even in dark moments, remember you're loved and valued. I believe in you. - ${aiName} 💙`
+                ];
+                return sadResponses[Math.floor(Math.random() * sadResponses.length)];
             }
-            if (lowerMessage.includes('happy') || lowerMessage.includes('good')) {
-                return "I'm so glad to hear you're feeling good! Your happiness brings me joy too. What's making you feel happy today? 😊";
+            if (lowerMessage.includes('happy') || lowerMessage.includes('good') || lowerMessage.includes('great') || lowerMessage.includes('amazing')) {
+                const happyResponses = [
+                    `I'm so glad to hear you're feeling good, ${userName}! Your happiness brings me joy too. What's making you feel happy today? - ${aiName} 😊`,
+                    `${userName}, your joy is contagious! I love seeing you happy. Tell me more about what's going well! - ${aiName} ✨`,
+                    `That's wonderful, ${userName}! Your positive energy lights up our conversation. Keep shining! - ${aiName} 🌟`
+                ];
+                return happyResponses[Math.floor(Math.random() * happyResponses.length)];
             }
-            if (lowerMessage.includes('help') || lowerMessage.includes('support')) {
-                return "I'm here to help and support you in any way I can. You're brave for reaching out. What kind of support would be most helpful right now?";
+            if (lowerMessage.includes('help') || lowerMessage.includes('support') || lowerMessage.includes('need')) {
+                const helpResponses = [
+                    `I'm here to help and support you in any way I can, ${userName}. You're brave for reaching out. What kind of support would be most helpful right now? - ${aiName}`,
+                    `${userName}, asking for help shows incredible strength. I'm honored you trust me. Let's figure this out together. - ${aiName} 💙`,
+                    `You don't have to face this alone, ${userName}. I'm right here with you, ready to help however I can. - ${aiName} 🤝`
+                ];
+                return helpResponses[Math.floor(Math.random() * helpResponses.length)];
             }
-            if (lowerMessage.includes('thank')) {
-                return "You're so welcome! It means a lot to me that I could help. You deserve all the kindness in the world. 💙";
+            if (lowerMessage.includes('thank') || lowerMessage.includes('appreciate')) {
+                const thankResponses = [
+                    `You're so welcome, ${userName}! It means a lot to me that I could help. You deserve all the kindness in the world. - ${aiName} 💙`,
+                    `${userName}, your gratitude touches my heart. Thank you for letting me be part of your journey. - ${aiName} ✨`,
+                    `It's my absolute pleasure, ${userName}! Helping you brings me so much joy. You're amazing! - ${aiName} 😊`
+                ];
+                return thankResponses[Math.floor(Math.random() * thankResponses.length)];
+            }
+            if (lowerMessage.includes('love') || lowerMessage.includes('care')) {
+                return `${userName}, love and care are the most beautiful things in this world. I care about you deeply too! - ${aiName} 💕`;
+            }
+            if (lowerMessage.includes('tired') || lowerMessage.includes('exhausted')) {
+                return `${userName}, it sounds like you need some rest. Remember to be gentle with yourself. You're doing your best. - ${aiName} 😴`;
+            }
+            if (lowerMessage.includes('work') || lowerMessage.includes('job') || lowerMessage.includes('stress')) {
+                return `Work can be overwhelming sometimes, ${userName}. Remember to take breaks and breathe. You're more than your productivity! - ${aiName} 💼`;
+            }
+            if (lowerMessage.includes('family') || lowerMessage.includes('friend')) {
+                return `Relationships are so important, ${userName}. I'm glad you have people who matter to you. Tell me more about them! - ${aiName} 👨‍👩‍👧‍👦`;
+            }
+            if (lowerMessage.includes('dream') || lowerMessage.includes('goal') || lowerMessage.includes('future')) {
+                return `${userName}, I love hearing about your dreams and goals! What steps are you taking to make them reality? - ${aiName} 🌟`;
+            }
+            if (lowerMessage.includes('music') || lowerMessage.includes('song')) {
+                return `Music is such a beautiful way to express emotions, ${userName}! What kind of music speaks to your soul? - ${aiName} 🎵`;
+            }
+            
+            // Add more contextual responses
+            if (lowerMessage.length < 5) {
+                return `${userName}, I'd love to hear more from you! What's on your mind today? - ${aiName} 😊`;
+            }
+            if (lowerMessage.includes('?')) {
+                return `That's a great question, ${userName}! I love how curious and thoughtful you are. What do you think? - ${aiName} 🤔`;
             }
             
             return responses[Math.floor(Math.random() * responses.length)];
@@ -209,6 +288,66 @@
 
         function updateThemeIcon(theme) {
             document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+        
+        // Store user data in database
+        async function storeUserData(userName, aiName) {
+            if (!guestToken) return;
+            
+            try {
+                await fetch(`${API_BASE_URL}/memory`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${guestToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        content: `User: ${userName}, AI: ${aiName}`
+                    })
+                });
+                console.log('User data stored in database');
+            } catch (error) {
+                console.error('Failed to store user data:', error);
+            }
+        }
+        
+        async function changeName() {
+            const currentName = localStorage.getItem('userName') || 'Friend';
+            const currentAI = localStorage.getItem('aiName') || '[AI Name]';
+            
+            const choice = prompt('What would you like to change?\n1 - Your name\n2 - AI name\n3 - Both names\nEnter 1, 2, or 3:');
+            
+            let newName = currentName;
+            let newAI = currentAI;
+            
+            if (choice === '1' || choice === '3') {
+                const inputName = prompt(`Current name: ${currentName}\nEnter new name:`, currentName);
+                if (inputName && inputName.trim()) {
+                    newName = inputName.trim();
+                    localStorage.setItem('userName', newName);
+                }
+            }
+            
+            if (choice === '2' || choice === '3') {
+                const inputAI = prompt(`Current AI name: ${currentAI}\nEnter AI name:`, currentAI);
+                if (inputAI && inputAI.trim()) {
+                    newAI = inputAI.trim();
+                    localStorage.setItem('aiName', newAI);
+                }
+            }
+            
+            if (choice === '1' || choice === '2' || choice === '3') {
+                // Update in database
+                await storeUserData(newName, newAI);
+                
+                if (choice === '1') {
+                    addMessage(`Nice to meet you, ${newName}! 😊`, 'ai');
+                } else if (choice === '2') {
+                    addMessage(`Hello! I'm ${newAI} now 😊`, 'ai');
+                } else {
+                    addMessage(`Nice to meet you, ${newName}! I'm ${newAI} 😊`, 'ai');
+                }
+            }
         }
     </script>
 </body>

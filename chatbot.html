@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>King Chatbot 💙</title>
+    <title>[AI Name] Chatbot 💙</title>
     <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
     <div class="app-container">
         <!-- Header -->
         <header class="header">
-            <h1>King 💙 — Your Caring Companion</h1>
+            <h1>[AI Name] 💙 — Your Caring Companion</h1>
             <div class="header-controls">
                 <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
                 <a href="chat.html" class="btn-icon" title="Full App">🚀</a>
@@ -51,13 +51,13 @@
 
         <!-- Footer -->
         <footer class="footer">
-            Made with 💙 by Sanjeev | <a href="chat.html">Login for full features</a>
+            Made with 💙 by [Your Name] | <a href="chat.html">Login for full features</a>
         </footer>
     </div>
 
     <script>
         // Simple chatbot without authentication
-        const API_BASE_URL = 'https://king-chatbot-backend.vercel.app';
+        const API_BASE_URL = 'https://hopeai-backend.vercel.app';
         let isLoading = false;
         let guestToken = null;
 
@@ -71,39 +71,19 @@
 
         async function initializeGuest() {
             try {
-                // Try to use existing test user first
-                let loginResponse = await fetch(`${API_BASE_URL}/login`, {
+                const response = await fetch(`${API_BASE_URL}/login`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: 'testuser', password: 'password123' })
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        username: 'testuser', 
+                        password: 'password123'
+                    })
                 });
-                
-                if (!loginResponse.ok) {
-                    // Create test user if doesn't exist
-                    await fetch(`${API_BASE_URL}/users`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            username: 'testuser',
-                            email: 'test@email.com',
-                            password: 'password123'
-                        })
-                    });
-                    
-                    // Login again
-                    loginResponse = await fetch(`${API_BASE_URL}/login`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username: 'testuser', password: 'password123' })
-                    });
-                }
-                
-                if (loginResponse.ok) {
-                    const data = await loginResponse.json();
-                    guestToken = data.access_token;
-                }
+                const data = await response.json();
+                guestToken = data.access_token;
+                console.log('Logged in successfully');
             } catch (error) {
-                console.error('Guest initialization failed:', error);
+                console.error('Login failed:', error);
             }
         }
 
@@ -125,7 +105,7 @@
         }
 
         function showWelcomeMessage() {
-            const welcomeMessage = "Hey there 👋, I'm King — your caring AI friend! This is a simple chatbot. For full features like memory and history, please login!";
+            const welcomeMessage = "Hey there 👋, I'm [AI Name] — your caring AI friend! This is a simple chatbot. For full features like memory and history, please login!";
             addMessage(welcomeMessage, 'ai');
         }
 
@@ -151,16 +131,15 @@
                     body: JSON.stringify({ message })
                 });
                 
-                if (response.ok) {
-                    const data = await response.json();
-                    hideLoading();
-                    addMessage(data.response, 'ai');
-                } else {
-                    throw new Error('Chat request failed');
-                }
-            } catch (error) {
+                const data = await response.json();
                 hideLoading();
-                addMessage("Sorry, I'm having trouble connecting right now. Please try again in a moment. 😔", 'ai');
+                addMessage(data.response, 'ai');
+                return data.response;
+            } catch (error) {
+                console.error('Chat failed:', error);
+                hideLoading();
+                addMessage('Error: Could not send message', 'ai');
+                return 'Error: Could not send message';
             }
         }
 
