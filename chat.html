@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>King - Your Caring Companion 💙</title>
+    <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>King 💙 — Your Caring Companion</h1>
+            <div class="header-controls">
+                <button id="proceduresBtn" class="btn-icon" title="Procedures">⚡</button>
+                <button id="historyBtn" class="btn-icon" title="Chat History">📜</button>
+                <button id="memoryBtn" class="btn-icon" title="My Memories">🧩</button>
+                <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
+                <button id="logoutBtn" class="btn-icon" title="Logout">🚪</button>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <main class="chat-container">
+            <div id="chatMessages" class="chat-messages"></div>
+            
+            <!-- Loading indicator -->
+            <div id="loadingIndicator" class="loading-indicator hidden">
+                <div class="message ai-message">
+                    <div class="message-content">
+                        <div class="typing-animation">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span class="thinking-text">Thinking...</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Input Area -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="messageInput" placeholder="Type your message here..." maxlength="500">
+                <button id="sendButton" class="send-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            Made with 💙 by Sanjeev
+        </footer>
+    </div>
+
+    <!-- Memory Modal -->
+    <div id="memoryModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🧩 My Memories</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="memoryList" class="memory-list"></div>
+                <div class="memory-input">
+                    <input type="text" id="memoryInput" placeholder="Add a memory...">
+                    <button id="addMemoryBtn" class="btn btn-primary">Add</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📜 Chat History</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="historyList" class="history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Procedures Modal -->
+    <div id="proceduresModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚡ Procedures</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="procedure-form">
+                    <select id="procedureSelect">
+                        <option value="">Select a procedure...</option>
+                    </select>
+                    <button id="executeProcedureBtn" class="btn btn-primary">Execute</button>
+                </div>
+                <div class="procedure-create">
+                    <h4>Create New Procedure</h4>
+                    <input type="text" id="procedureName" placeholder="Procedure name">
+                    <textarea id="procedureCode" placeholder="Procedure code"></textarea>
+                    <button id="createProcedureBtn" class="btn btn-secondary">Create</button>
+                </div>
+                <div id="procedureResult" class="procedure-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/script.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+        
+        // Initialize chat
+        document.addEventListener('DOMContentLoaded', initializeChat);
+    </script>
+</body>
+</html>

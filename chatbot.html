@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>King Chatbot 💙</title>
+    <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>King 💙 — Your Caring Companion</h1>
+            <div class="header-controls">
+                <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
+                <a href="chat.html" class="btn-icon" title="Full App">🚀</a>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <main class="chat-container">
+            <div id="chatMessages" class="chat-messages"></div>
+            
+            <!-- Loading indicator -->
+            <div id="loadingIndicator" class="loading-indicator hidden">
+                <div class="message ai-message">
+                    <div class="message-content">
+                        <div class="typing-animation">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span class="thinking-text">Thinking...</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Input Area -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="messageInput" placeholder="Type your message here..." maxlength="500">
+                <button id="sendButton" class="send-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            Made with 💙 by Sanjeev | <a href="chat.html">Login for full features</a>
+        </footer>
+    </div>
+
+    <script>
+        // Simple chatbot without authentication
+        const API_BASE_URL = 'https://king-chatbot-backend.vercel.app';
+        let isLoading = false;
+        let guestToken = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            initializeTheme();
+            await initializeGuest();
+            setupEventListeners();
+            showWelcomeMessage();
+        });
+
+        async function initializeGuest() {
+            try {
+                // Try to use existing test user first
+                let loginResponse = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: 'testuser', password: 'password123' })
+                });
+                
+                if (!loginResponse.ok) {
+                    // Create test user if doesn't exist
+                    await fetch(`${API_BASE_URL}/users`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: 'testuser',
+                            email: 'test@email.com',
+                            password: 'password123'
+                        })
+                    });
+                    
+                    // Login again
+                    loginResponse = await fetch(`${API_BASE_URL}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: 'testuser', password: 'password123' })
+                    });
+                }
+                
+                if (loginResponse.ok) {
+                    const data = await loginResponse.json();
+                    guestToken = data.access_token;
+                }
+            } catch (error) {
+                console.error('Guest initialization failed:', error);
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('sendButton').addEventListener('click', sendMessage);
+            document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            document.getElementById('messageInput').addEventListener('input', () => {
+                const hasText = document.getElementById('messageInput').value.trim().length > 0;
+                document.getElementById('sendButton').disabled = !hasText || isLoading;
+            });
+        }
+
+        function showWelcomeMessage() {
+            const welcomeMessage = "Hey there 👋, I'm King — your caring AI friend! This is a simple chatbot. For full features like memory and history, please login!";
+            addMessage(welcomeMessage, 'ai');
+        }
+
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message || isLoading || !guestToken) return;
+            
+            addMessage(message, 'user');
+            messageInput.value = '';
+            document.getElementById('sendButton').disabled = true;
+            
+            showLoading();
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${guestToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    hideLoading();
+                    addMessage(data.response, 'ai');
+                } else {
+                    throw new Error('Chat request failed');
+                }
+            } catch (error) {
+                hideLoading();
+                addMessage("Sorry, I'm having trouble connecting right now. Please try again in a moment. 😔", 'ai');
+            }
+        }
+
+        function addMessage(content, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (sender === 'ai') {
+                messageContent.innerHTML = '';
+                messageDiv.appendChild(messageContent);
+                chatMessages.appendChild(messageDiv);
+                scrollToBottom();
+                typeMessage(messageContent, content);
+            } else {
+                messageContent.textContent = content;
+                messageDiv.appendChild(messageContent);
+                chatMessages.appendChild(messageDiv);
+                scrollToBottom();
+            }
+        }
+
+        function typeMessage(element, text, speed = 30) {
+            let index = 0;
+            element.textContent = '';
+            
+            function typeChar() {
+                if (index < text.length) {
+                    element.textContent += text.charAt(index);
+                    index++;
+                    scrollToBottom();
+                    setTimeout(typeChar, speed);
+                }
+            }
+            
+            typeChar();
+        }
+
+        function showLoading() {
+            isLoading = true;
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            document.getElementById('sendButton').disabled = true;
+            scrollToBottom();
+        }
+
+        function hideLoading() {
+            isLoading = false;
+            document.getElementById('loadingIndicator').classList.add('hidden');
+            const hasText = document.getElementById('messageInput').value.trim().length > 0;
+            document.getElementById('sendButton').disabled = !hasText;
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => {
+                const chatContainer = document.querySelector('.chat-container');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }, 100);
+        }
+
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+    </script>
+</body>
+</html>
