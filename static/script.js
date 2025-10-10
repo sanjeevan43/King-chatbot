@@ -123,12 +123,21 @@ function setupEventListeners() {
     });
     
     // Header buttons
-    document.getElementById('logoutBtn').addEventListener('click', logout);
-    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-    document.getElementById('memoryBtn').addEventListener('click', () => openModal('memoryModal'));
-    document.getElementById('historyBtn').addEventListener('click', () => openModal('historyModal'));
-    document.getElementById('proceduresBtn').addEventListener('click', () => openModal('proceduresModal'));
-    document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+    if (document.getElementById('logoutBtn')) document.getElementById('logoutBtn').addEventListener('click', logout);
+    if (document.getElementById('themeToggle')) document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    if (document.getElementById('memoryBtn')) document.getElementById('memoryBtn').addEventListener('click', () => openModal('memoryModal'));
+    if (document.getElementById('historyBtn')) document.getElementById('historyBtn').addEventListener('click', () => openModal('historyModal'));
+    if (document.getElementById('proceduresBtn')) document.getElementById('proceduresBtn').addEventListener('click', () => openModal('proceduresModal'));
+    if (document.getElementById('settingsBtn')) document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+    
+    // WhatsApp sidebar buttons
+    if (document.getElementById('statusBtn')) document.getElementById('statusBtn').addEventListener('click', () => alert('Status: Online'));
+    if (document.getElementById('newChatBtn')) document.getElementById('newChatBtn').addEventListener('click', () => alert('New chat feature coming soon!'));
+    if (document.getElementById('menuBtn')) document.getElementById('menuBtn').addEventListener('click', showMainMenu);
+    if (document.getElementById('searchBtn')) document.getElementById('searchBtn').addEventListener('click', () => {
+        const query = prompt('Search messages:');
+        if (query) searchMessages(query);
+    });
     
     // Modal close buttons
     document.querySelectorAll('.modal-close').forEach(btn => {
@@ -161,10 +170,34 @@ function setupEventListeners() {
     document.getElementById('resetSettingsBtn').addEventListener('click', resetSettings);
     document.getElementById('clearChatBtn').addEventListener('click', clearChatHistory);
     document.getElementById('exportDataBtn').addEventListener('click', exportData);
+    
+    // WhatsApp Settings interactions
+    if (document.getElementById('privacyBtn')) document.getElementById('privacyBtn').addEventListener('click', showPrivacySettings);
+    if (document.getElementById('securityBtn')) document.getElementById('securityBtn').addEventListener('click', showSecuritySettings);
+    if (document.getElementById('twoStepBtn')) document.getElementById('twoStepBtn').addEventListener('click', showTwoStepVerification);
+    if (document.getElementById('storageUsageBtn')) document.getElementById('storageUsageBtn').addEventListener('click', showStorageUsage);
+    if (document.getElementById('helpBtn')) document.getElementById('helpBtn').addEventListener('click', showHelp);
+    if (document.getElementById('contactBtn')) document.getElementById('contactBtn').addEventListener('click', showContact);
+    if (document.getElementById('aboutBtn')) document.getElementById('aboutBtn').addEventListener('click', showAbout);
+    
+    // Notification toggles
+    if (document.getElementById('messageNotifications')) document.getElementById('messageNotifications').addEventListener('change', saveNotificationSettings);
+    if (document.getElementById('soundNotifications')) document.getElementById('soundNotifications').addEventListener('change', saveNotificationSettings);
+    if (document.getElementById('vibrateNotifications')) document.getElementById('vibrateNotifications').addEventListener('change', saveNotificationSettings);
+    
+    // Menu toggle
+    if (document.getElementById('menuToggle')) {
+        document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    }
     document.getElementById('themeSelect').addEventListener('change', (e) => {
-        document.documentElement.setAttribute('data-theme', e.target.value);
+        const newTheme = e.target.value;
+        document.documentElement.setAttribute('data-theme', newTheme);
+        updateThemeIcon(newTheme);
     });
-    document.getElementById('fontSizeSelect').addEventListener('change', applyFontSize);
+    document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+        const newFontSize = e.target.value;
+        document.documentElement.setAttribute('data-font-size', newFontSize);
+    });
     
     // Input validation
     document.getElementById('messageInput').addEventListener('input', () => {
@@ -211,14 +244,52 @@ async function sendMessage() {
         if (response.ok) {
             const data = await response.json();
             hideLoading();
-            addMessage(data.response, 'ai');
+            addMessage(data.response || data.message || data.reply, 'ai');
         } else {
             throw new Error('Chat request failed');
         }
     } catch (error) {
+        console.error('Chat error:', error);
         hideLoading();
-        addMessage("Sorry, I'm having trouble connecting right now. Please try again in a moment. 😔", 'ai');
+        // Fallback to local response
+        const fallbackResponse = generateLocalResponse(message);
+        addMessage(fallbackResponse, 'ai');
     }
+}
+
+function generateLocalResponse(userMessage) {
+    const lowerMessage = userMessage.toLowerCase();
+    
+    if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
+        return "Hello! I'm Karthika, your caring AI companion. How are you feeling today? 😊";
+    }
+    if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
+        return "I'm sorry you're feeling sad. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. 💙";
+    }
+    if (lowerMessage.includes('happy') || lowerMessage.includes('good') || lowerMessage.includes('great')) {
+        return "I'm so glad to hear you're feeling good! Your happiness brings me joy too. What's making you feel happy today? 😊";
+    }
+    if (lowerMessage.includes('help') || lowerMessage.includes('support')) {
+        return "I'm here to help and support you in any way I can. You're brave for reaching out. What kind of support would be most helpful right now?";
+    }
+    if (lowerMessage.includes('thank')) {
+        return "You're so welcome! It means a lot to me that I could help. You deserve all the kindness in the world. 💙";
+    }
+    
+    const responses = [
+        "That's really interesting! Tell me more about that.",
+        "I understand how you feel. I'm here to listen.",
+        "Thank you for sharing that with me. Your thoughts are important.",
+        "That sounds like something worth exploring further.",
+        "I can sense there's a lot on your mind. Would you like to talk about it?",
+        "You're being very thoughtful about this. What do you think would help?",
+        "I'm glad you're opening up to me. How can I support you better?",
+        "That's a great question! What's your perspective on it?",
+        "I hear you. Sometimes it helps just to have someone listen.",
+        "You're doing great by expressing yourself. Keep going!"
+    ];
+    
+    return responses[Math.floor(Math.random() * responses.length)];
 }
 
 function addMessage(content, sender, save = true) {
@@ -405,14 +476,56 @@ async function loadProcedures() {
 
 function displayProcedures(procedures) {
     const procedureSelect = document.getElementById('procedureSelect');
-    procedureSelect.innerHTML = '<option value="">Select a procedure...</option>';
+    const procedureList = document.getElementById('procedureList');
     
-    procedures.forEach(proc => {
-        const option = document.createElement('option');
-        option.value = proc.name;
-        option.textContent = proc.name;
-        procedureSelect.appendChild(option);
-    });
+    if (procedureSelect) {
+        procedureSelect.innerHTML = '<option value="">Select a procedure...</option>';
+        
+        procedures.forEach(proc => {
+            const option = document.createElement('option');
+            option.value = proc.name;
+            option.textContent = proc.name;
+            procedureSelect.appendChild(option);
+        });
+    }
+    
+    if (procedureList) {
+        procedureList.innerHTML = '';
+        
+        procedures.forEach(proc => {
+            const procDiv = document.createElement('div');
+            procDiv.className = 'procedure-item';
+            procDiv.innerHTML = `
+                <div class="procedure-info">
+                    <strong>${proc.name}</strong>
+                    <p>${proc.description || 'No description'}</p>
+                </div>
+                <div class="procedure-actions">
+                    <button onclick="executeProcedureById('${proc.name}')" class="btn-execute">▶️</button>
+                    <button onclick="deleteProcedure(${proc.id})" class="btn-delete">🗑️</button>
+                </div>
+            `;
+            procedureList.appendChild(procDiv);
+        });
+    }
+}
+
+async function executeProcedureById(procedureName) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/procedures/${procedureName}/execute`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            alert(`Procedure executed successfully:\n${JSON.stringify(result, null, 2)}`);
+        } else {
+            alert('Failed to execute procedure');
+        }
+    } catch (error) {
+        alert('Error executing procedure');
+    }
 }
 
 async function executeProcedure() {
@@ -462,49 +575,56 @@ async function createProcedure() {
 
 // Settings Functions
 async function loadSettings() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/settings/user`, {
-            headers: { 'Authorization': `Bearer ${authToken}` }
-        });
-        
-        let settings = {};
-        if (response.ok) {
-            const data = await response.json();
-            settings = data.settings || {};
+    let settings = {};
+    
+    // Try to load from backend first if authenticated
+    if (authToken) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/settings/user`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (response.ok) {
+                settings = await response.json();
+            }
+        } catch (error) {
+            console.log('Loading settings from localStorage');
         }
-        
-        // Apply theme
-        const theme = settings.theme || 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        if (document.getElementById('themeSelect')) {
-            document.getElementById('themeSelect').value = theme;
-        }
-        
-        // Apply font size
-        const fontSize = settings.fontSize || 'medium';
-        document.documentElement.setAttribute('data-font-size', fontSize);
-        if (document.getElementById('fontSizeSelect')) {
-            document.getElementById('fontSizeSelect').value = fontSize;
-        }
-        
-        // Apply names
-        if (document.getElementById('aiNameInput')) {
-            document.getElementById('aiNameInput').value = settings.aiName || 'Hope AI';
-        }
-        if (document.getElementById('userNameInput')) {
-            document.getElementById('userNameInput').value = settings.userName || 'User';
-        }
-        
-        // Apply auto-scroll
-        if (document.getElementById('autoScrollCheck')) {
-            document.getElementById('autoScrollCheck').checked = settings.autoScroll !== false;
-        }
-    } catch (error) {
-        console.error('Error loading settings:', error);
-        // Fallback to defaults
-        document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.setAttribute('data-font-size', 'medium');
     }
+    
+    // Fallback to localStorage
+    if (Object.keys(settings).length === 0) {
+        settings = JSON.parse(localStorage.getItem('chatSettings') || '{}');
+    }
+    
+    // Apply theme
+    const theme = settings.theme || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    if (document.getElementById('themeSelect')) {
+        document.getElementById('themeSelect').value = theme;
+    }
+    
+    // Apply font size
+    const fontSize = settings.fontSize || 'medium';
+    document.documentElement.setAttribute('data-font-size', fontSize);
+    if (document.getElementById('fontSizeSelect')) {
+        document.getElementById('fontSizeSelect').value = fontSize;
+    }
+    
+    // Apply names
+    if (document.getElementById('aiNameInput')) {
+        document.getElementById('aiNameInput').value = settings.aiName || 'Karthika';
+    }
+    if (document.getElementById('userNameInput')) {
+        document.getElementById('userNameInput').value = settings.userName || 'User';
+    }
+    
+    // Apply auto-scroll
+    if (document.getElementById('autoScrollCheck')) {
+        document.getElementById('autoScrollCheck').checked = settings.autoScroll !== false;
+    }
+    
+    // Update theme icon
+    updateThemeIcon(theme);
 }
 
 async function saveSettings() {
@@ -516,107 +636,191 @@ async function saveSettings() {
         autoScroll: document.getElementById('autoScrollCheck').checked
     };
     
-    try {
-        const response = await fetch(`${API_BASE_URL}/settings/user`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${authToken}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(settings)
-        });
-        
-        if (response.ok) {
-            loadSettings();
-            closeModal('settingsModal');
-            alert('Settings saved!');
-        } else {
-            throw new Error('Failed to save settings');
+    // Save to localStorage first
+    localStorage.setItem('chatSettings', JSON.stringify(settings));
+    
+    // Try to sync with backend
+    if (authToken) {
+        try {
+            await fetch(`${API_BASE_URL}/settings/user`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(settings)
+            });
+        } catch (error) {
+            console.log('Backend sync failed, settings saved locally');
         }
-    } catch (error) {
-        console.error('Error saving settings:', error);
-        alert('Failed to save settings. Please try again.');
     }
+    
+    // Apply settings immediately
+    loadSettings();
+    closeModal('settingsModal');
+    alert('Settings saved!');
 }
+
+
 
 async function resetSettings() {
     if (confirm('Reset all settings to default?')) {
-        try {
-            const response = await fetch(`${API_BASE_URL}/settings/user/reset`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${authToken}` }
-            });
-            
-            if (response.ok) {
-                loadSettings();
-                alert('Settings reset to default!');
-            } else {
-                throw new Error('Failed to reset settings');
+        // Reset on backend if authenticated
+        if (authToken) {
+            try {
+                await fetch(`${API_BASE_URL}/settings/user/reset`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+            } catch (error) {
+                console.log('Backend reset failed');
             }
-        } catch (error) {
-            console.error('Error resetting settings:', error);
-            alert('Failed to reset settings. Please try again.');
         }
+        
+        localStorage.removeItem('chatSettings');
+        loadSettings();
+        alert('Settings reset to default!');
     }
 }
 
-function applyFontSize() {
-    const fontSize = document.getElementById('fontSizeSelect').value;
-    document.documentElement.setAttribute('data-font-size', fontSize);
-}
+
 
 async function clearChatHistory() {
     if (confirm('Clear all chat history? This cannot be undone.')) {
-        try {
-            const response = await fetch(`${API_BASE_URL}/history/user`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${authToken}` }
-            });
-            
-            if (response.ok) {
-                localStorage.removeItem(CHAT_KEY);
-                document.getElementById('chatMessages').innerHTML = '';
-                showWelcomeMessage();
-                alert('Chat history cleared!');
-            } else {
-                throw new Error('Failed to clear history');
+        // Clear on backend if authenticated
+        if (authToken) {
+            try {
+                await fetch(`${API_BASE_URL}/history/user`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+            } catch (error) {
+                console.log('Backend clear failed');
             }
-        } catch (error) {
-            console.error('Error clearing history:', error);
-            alert('Failed to clear history. Please try again.');
         }
+        
+        localStorage.removeItem(CHAT_KEY);
+        const chatMessages = document.getElementById('chatMessages');
+        const messagesContainer = document.getElementById('messagesContainer');
+        
+        if (chatMessages) chatMessages.innerHTML = '';
+        if (messagesContainer) messagesContainer.innerHTML = '';
+        
+        showWelcomeMessage();
+        showWhatsAppWelcome();
+        alert('Chat history cleared!');
     }
 }
 
 async function exportData() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/export/user`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${authToken}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                include_chat: true,
-                include_settings: true
-            })
-        });
-        
-        if (response.ok) {
-            const data = await response.json();
-            const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `chatbot-data-${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-        } else {
-            throw new Error('Failed to export data');
+    let data = {
+        settings: JSON.parse(localStorage.getItem('chatSettings') || '{}'),
+        chatHistory: JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'),
+        timestamp: new Date().toISOString(),
+        user: localStorage.getItem('userName') || 'User'
+    };
+    
+    // Try to get complete data from backend if authenticated
+    if (authToken) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/export/user`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (response.ok) {
+                data = await response.json();
+            }
+        } catch (error) {
+            console.log('Using local data for export');
         }
-    } catch (error) {
-        console.error('Error exporting data:', error);
-        alert('Failed to export data. Please try again.');
+    }
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `karthika-chat-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function showStorageUsage() {
+    const settings = JSON.stringify(localStorage.getItem('chatSettings') || '{}');
+    const chatHistory = JSON.stringify(localStorage.getItem(CHAT_KEY) || '[]');
+    const totalSize = (settings.length + chatHistory.length) / 1024;
+    
+    alert(`Storage Usage:\n\nChat History: ${(chatHistory.length/1024).toFixed(2)} KB\nSettings: ${(settings.length/1024).toFixed(2)} KB\nTotal: ${totalSize.toFixed(2)} KB`);
+}
+
+function showAbout() {
+    alert(`Karthika AI Chatbot\n\nVersion: 1.0.0\nDeveloped by: Karthika Team\nPowered by: King Chatbot Backend\n\nYour caring AI companion for meaningful conversations.`);
+}
+
+function showPrivacySettings() {
+    const settings = `Privacy Settings:\n\n• Last Seen: Everyone\n• Profile Photo: Everyone\n• About: Everyone\n• Status: My contacts\n• Read Receipts: On\n• Groups: My contacts\n\nThese settings will be customizable in future updates.`;
+    alert(settings);
+}
+
+function showSecuritySettings() {
+    const settings = `Security Settings:\n\n• Show Security Notifications: On\n• Disappearing Messages: Off\n• App Lock: Off\n• Fingerprint Lock: Off\n\nAdvanced security features coming soon!`;
+    alert(settings);
+}
+
+function showTwoStepVerification() {
+    const info = `Two-Step Verification\n\nAdd an extra layer of security to your account.\n\nWhen enabled, you'll need to enter a PIN when registering your phone number with Karthika again.\n\nThis feature will be available in the next update.`;
+    alert(info);
+}
+
+function showHelp() {
+    const help = `Help & Support\n\n• FAQ: Check common questions\n• Contact Support: support@karthika.ai\n• Report a Problem: Use contact form\n• Terms of Service: Available on website\n• Privacy Policy: Available on website\n\nFor immediate assistance, contact our support team.`;
+    alert(help);
+}
+
+function showContact() {
+    const contact = `Contact Information\n\n📧 Email: support@karthika.ai\n🌐 Website: karthika.ai\n📱 Support: Available 24/7\n\nWe're here to help! Feel free to reach out with any questions or feedback.`;
+    alert(contact);
+}
+
+function saveNotificationSettings() {
+    const settings = {
+        messageNotifications: document.getElementById('messageNotifications')?.checked || true,
+        soundNotifications: document.getElementById('soundNotifications')?.checked || true,
+        vibrateNotifications: document.getElementById('vibrateNotifications')?.checked || true
+    };
+    
+    localStorage.setItem('notificationSettings', JSON.stringify(settings));
+    console.log('Notification settings saved:', settings);
+}
+
+// Menu Functions
+function toggleMenu() {
+    const menuBar = document.getElementById('menuBar');
+    if (menuBar) menuBar.classList.toggle('menu-open');
+}
+
+function showMainMenu() {
+    const menu = `
+Main Menu:
+1. Settings
+2. Memory
+3. History
+4. Procedures
+5. Export Data
+6. Clear Chat
+7. Logout
+
+What would you like to do?`;
+    
+    const choice = prompt(menu);
+    
+    switch(choice) {
+        case '1': openModal('settingsModal'); break;
+        case '2': openModal('memoryModal'); break;
+        case '3': openModal('historyModal'); break;
+        case '4': openModal('proceduresModal'); break;
+        case '5': exportData(); break;
+        case '6': clearChatHistory(); break;
+        case '7': logout(); break;
     }
 }
 
@@ -637,7 +841,8 @@ function closeModal(modalId) {
 
 // Theme Functions
 function initializeTheme() {
-    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    const settings = JSON.parse(localStorage.getItem('chatSettings') || '{}');
+    const savedTheme = settings.theme || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeIcon(savedTheme);
 }
@@ -647,7 +852,12 @@ function toggleTheme() {
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     
     document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem(THEME_KEY, newTheme);
+    
+    // Update settings
+    const settings = JSON.parse(localStorage.getItem('chatSettings') || '{}');
+    settings.theme = newTheme;
+    localStorage.setItem('chatSettings', JSON.stringify(settings));
+    
     updateThemeIcon(newTheme);
 }
 
@@ -711,6 +921,426 @@ function setLoading(button, loading) {
     }
 }
 
+// WhatsApp Chat Functions
+function initializeWhatsAppChat() {
+    setupWhatsAppEventListeners();
+    loadSettings();
+    loadChatList();
+    updateUserStatus('online');
+    showWhatsAppWelcome();
+}
+
+function setupWhatsAppEventListeners() {
+    const sendButton = document.getElementById('sendButton');
+    const messageInput = document.getElementById('messageInput');
+    const searchBtn = document.getElementById('searchBtn');
+    
+    if (sendButton) {
+        sendButton.addEventListener('click', sendWhatsAppMessage);
+    }
+    
+    if (messageInput) {
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendWhatsAppMessage();
+            }
+        });
+    }
+    
+    if (searchBtn) {
+        searchBtn.addEventListener('click', () => {
+            const query = prompt('Search messages:');
+            if (query) searchMessages(query);
+        });
+    }
+}
+
+async function sendWhatsAppMessage() {
+    const messageInput = document.getElementById('messageInput');
+    const message = messageInput.value.trim();
+    
+    if (!message) return;
+    
+    addWhatsAppMessage(message, 'outgoing');
+    messageInput.value = '';
+    
+    showTypingIndicator();
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/chat`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ message })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            hideTypingIndicator();
+            addWhatsAppMessage(data.response || data.message || data.reply, 'incoming');
+        } else {
+            throw new Error('Chat failed');
+        }
+    } catch (error) {
+        console.error('Chat error:', error);
+        hideTypingIndicator();
+        // Fallback to local response
+        const fallbackResponse = generateWhatsAppResponse(message);
+        addWhatsAppMessage(fallbackResponse, 'incoming');
+    }
+}
+
+function addWhatsAppMessage(content, type, save = true) {
+    const messagesContainer = document.getElementById('messagesContainer');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${type}`;
+    
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit', 
+        hour12: false 
+    });
+    
+    messageDiv.innerHTML = `
+        <div class="message-bubble">
+            <div class="message-text">${content}</div>
+            <div class="message-time">${timeString}</div>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    
+    if (save) {
+        saveChatMessage({ content, sender: type === 'outgoing' ? 'user' : 'ai', timestamp: Date.now() });
+    }
+}
+
+function showTypingIndicator() {
+    const messagesContainer = document.getElementById('messagesContainer');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message incoming';
+    typingDiv.id = 'typingIndicator';
+    
+    typingDiv.innerHTML = `
+        <div class="message-bubble">
+            <div class="typing-indicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function hideTypingIndicator() {
+    const typingIndicator = document.getElementById('typingIndicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+function generateWhatsAppResponse(userMessage) {
+    const lowerMessage = userMessage.toLowerCase();
+    
+    if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
+        return "Hello! I'm Karthika, your caring AI companion. How are you feeling today? 😊";
+    }
+    if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
+        return "I'm sorry you're feeling sad. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. 💙";
+    }
+    if (lowerMessage.includes('happy') || lowerMessage.includes('good') || lowerMessage.includes('great')) {
+        return "I'm so glad to hear you're feeling good! Your happiness brings me joy too. What's making you feel happy today? 😊";
+    }
+    if (lowerMessage.includes('help') || lowerMessage.includes('support')) {
+        return "I'm here to help and support you in any way I can. You're brave for reaching out. What kind of support would be most helpful right now?";
+    }
+    if (lowerMessage.includes('thank')) {
+        return "You're so welcome! It means a lot to me that I could help. You deserve all the kindness in the world. 💙";
+    }
+    
+    const responses = [
+        "That's really interesting! Tell me more about that.",
+        "I understand how you feel. I'm here to listen.",
+        "Thank you for sharing that with me. Your thoughts are important.",
+        "That sounds like something worth exploring further.",
+        "I can sense there's a lot on your mind. Would you like to talk about it?",
+        "You're being very thoughtful about this. What do you think would help?",
+        "I'm glad you're opening up to me. How can I support you better?",
+        "That's a great question! What's your perspective on it?",
+        "I hear you. Sometimes it helps just to have someone listen.",
+        "You're doing great by expressing yourself. Keep going!"
+    ];
+    
+    return responses[Math.floor(Math.random() * responses.length)];
+}
+
+async function showWhatsAppWelcome() {
+    const messagesContainer = document.getElementById('messagesContainer');
+    if (messagesContainer && messagesContainer.children.length === 0) {
+        // Load chat history first
+        await loadWhatsAppHistory();
+        
+        // If no history, show welcome
+        if (messagesContainer.children.length === 0) {
+            const isGuest = localStorage.getItem('isGuest');
+            const welcomeMessage = isGuest 
+                ? "Hey there 👋, I'm Karthika — your caring AI friend! You're using guest mode. How are you feeling today?"
+                : "Hey there 👋, I'm Karthika — your caring AI friend! How are you feeling today?";
+            addWhatsAppMessage(welcomeMessage, 'incoming');
+        }
+    }
+}
+
+// New API Functions
+async function loadChatList() {
+    try {
+        // Load chat history to show in sidebar
+        const response = await fetch(`${API_BASE_URL}/history`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        if (response.ok) {
+            const history = await response.json();
+            displayChatList(history);
+        }
+    } catch (error) {
+        console.error('Error loading chats:', error);
+        displayChatList([]);
+    }
+}
+
+function displayChatList(chats) {
+    const chatList = document.querySelector('.chat-list');
+    if (!chatList) return;
+    
+    chatList.innerHTML = '';
+    
+    // Always show Karthika chat
+    const karthikaChat = document.createElement('div');
+    karthikaChat.className = 'chat-item active';
+    karthikaChat.innerHTML = `
+        <div class="chat-avatar">🤖</div>
+        <div class="chat-preview">
+            <div class="chat-name">Karthika</div>
+            <div class="last-message">Your AI companion is ready to chat!</div>
+        </div>
+        <div class="chat-meta">
+            <div class="message-time">now</div>
+        </div>
+    `;
+    chatList.appendChild(karthikaChat);
+}
+
+async function loadWhatsAppHistory() {
+    try {
+        if (authToken) {
+            const response = await fetch(`${API_BASE_URL}/history`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            
+            if (response.ok) {
+                const history = await response.json();
+                history.forEach(msg => {
+                    const type = msg.sender === 'user' ? 'outgoing' : 'incoming';
+                    addWhatsAppMessage(msg.message || msg.content, type, false);
+                });
+                return;
+            }
+        }
+        
+        // Fallback to localStorage
+        const messages = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+        messages.forEach(msg => {
+            const type = msg.sender === 'user' ? 'outgoing' : 'incoming';
+            addWhatsAppMessage(msg.content, type, false);
+        });
+    } catch (error) {
+        console.error('Error loading history:', error);
+    }
+}
+
+async function searchMessages(query) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/search/messages?q=${encodeURIComponent(query)}`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        if (response.ok) {
+            const results = await response.json();
+            alert(`Found ${results.length} messages containing "${query}"`);
+        }
+    } catch (error) {
+        console.error('Error searching messages:', error);
+    }
+}
+
+async function updateUserStatus(status) {
+    try {
+        await fetch(`${API_BASE_URL}/status`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status, message: 'Available' })
+        });
+    } catch (error) {
+        console.error('Error updating status:', error);
+    }
+}
+
+async function loadUserProfile() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/users/profile`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        if (response.ok) {
+            const profile = await response.json();
+            updateProfileDisplay(profile);
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+    }
+}
+
+function updateProfileDisplay(profile) {
+    const profilePhoto = document.querySelector('.profile-photo');
+    if (profilePhoto && profile.photo) {
+        profilePhoto.innerHTML = `<img src="${profile.photo}" alt="Profile" style="width:100%;height:100%;border-radius:50%;">`;
+    }
+}
+
+// Additional API Functions
+async function getAllUsers() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/users`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (response.ok) {
+            return await response.json();
+        }
+    } catch (error) {
+        console.error('Error fetching users:', error);
+    }
+    return [];
+}
+
+async function deleteUser(userId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        return response.ok;
+    } catch (error) {
+        console.error('Error deleting user:', error);
+        return false;
+    }
+}
+
+async function deleteProcedure(procedureId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/procedures/${procedureId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (response.ok) {
+            loadProcedures();
+        }
+    } catch (error) {
+        console.error('Error deleting procedure:', error);
+    }
+}
+
+async function checkHealth() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/`);
+        return response.ok;
+    } catch (error) {
+        console.error('Health check failed:', error);
+        return false;
+    }
+}
+
+// Enhanced search functionality
+async function searchMessages(query) {
+    try {
+        if (authToken) {
+            const response = await fetch(`${API_BASE_URL}/search/messages?q=${encodeURIComponent(query)}`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            
+            if (response.ok) {
+                const results = await response.json();
+                displaySearchResults(results, query);
+                return;
+            }
+        }
+        
+        // Fallback to local search
+        const messages = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+        const results = messages.filter(msg => 
+            msg.content.toLowerCase().includes(query.toLowerCase())
+        );
+        displaySearchResults(results, query);
+    } catch (error) {
+        console.error('Error searching messages:', error);
+    }
+}
+
+function displaySearchResults(results, query) {
+    if (results.length === 0) {
+        alert(`No messages found containing "${query}"`);
+        return;
+    }
+    
+    const resultText = results.map((msg, index) => 
+        `${index + 1}. ${msg.sender || 'Unknown'}: ${msg.content || msg.message}`
+    ).join('\n\n');
+    
+    alert(`Found ${results.length} messages containing "${query}":\n\n${resultText}`);
+}
+
+// Status management
+async function updateUserStatus(status, message = 'Available') {
+    try {
+        if (authToken) {
+            await fetch(`${API_BASE_URL}/status`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status, message })
+            });
+        }
+    } catch (error) {
+        console.error('Error updating status:', error);
+    }
+}
+
+// Initialize app with health check
+async function initializeApp() {
+    const isHealthy = await checkHealth();
+    if (!isHealthy) {
+        console.warn('Backend health check failed - using offline mode');
+    }
+    
+    // Set online status
+    if (authToken) {
+        updateUserStatus('online');
+    }
+}
+
 // Error Handling
 window.addEventListener('error', (event) => {
     console.error('Global error:', event.error);
@@ -719,3 +1349,29 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
     console.error('Unhandled promise rejection:', event.reason);
 });
+
+// Initialize on load
+window.addEventListener('load', initializeApp);
+
+// Additional button functions
+function handleEmojiClick() {
+    const emojis = ['😊', '😂', '❤️', '👍', '😢', '😮', '😡', '🤔', '👏', '🙏'];
+    const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+    const messageInput = document.getElementById('messageInput');
+    if (messageInput) {
+        messageInput.value += emoji;
+        messageInput.focus();
+    }
+}
+
+function handleAttachClick() {
+    alert('File attachment feature coming soon!\n\nSupported formats will include:\n• Images (JPG, PNG, GIF)\n• Documents (PDF, DOC, TXT)\n• Audio files (MP3, WAV)');
+}
+
+// Add emoji and attach button listeners
+if (document.querySelector('[title="Emoji"]')) {
+    document.querySelector('[title="Emoji"]').addEventListener('click', handleEmojiClick);
+}
+if (document.querySelector('[title="Attach"]')) {
+    document.querySelector('[title="Attach"]').addEventListener('click', handleAttachClick);
+}

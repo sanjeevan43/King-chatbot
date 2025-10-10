@@ -3,64 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>[AI Name] - Your Caring Companion 💙</title>
+    <title>Karthika - Your Caring Companion 💙</title>
     <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- Header -->
-        <header class="header">
-            <h1>[AI Name] 💙 — Your Caring Companion</h1>
-            <div class="user-info" id="userInfo" style="display: none;">
-                <img id="userPicture" class="user-avatar" alt="User">
-                <span id="userNameDisplay"></span>
+    <div class="whatsapp-web">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="profile-photo">👤</div>
+                <div class="sidebar-actions">
+                    <button class="action-btn" id="statusBtn" title="Status">⚫</button>
+                    <button class="action-btn" id="newChatBtn" title="New chat">💬</button>
+                    <button class="action-btn" id="menuBtn" title="Menu">⋮</button>
+                </div>
             </div>
-            <div class="header-controls">
-                <button id="proceduresBtn" class="btn-icon" title="Procedures">⚡</button>
-                <button id="historyBtn" class="btn-icon" title="Chat History">📜</button>
-                <button id="memoryBtn" class="btn-icon" title="My Memories">🧩</button>
-                <button id="settingsBtn" class="btn-icon" title="Settings">⚙️</button>
-                <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
-                <button id="logoutBtn" class="btn-icon" title="Logout">🚪</button>
-            </div>
-        </header>
-
-        <!-- Chat Area -->
-        <main class="chat-container">
-            <div id="chatMessages" class="chat-messages"></div>
             
-            <!-- Loading indicator -->
-            <div id="loadingIndicator" class="loading-indicator hidden">
-                <div class="message ai-message">
-                    <div class="message-content">
-                        <div class="typing-animation">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                        </div>
-                        <span class="thinking-text">Thinking...</span>
+            <!-- Chat List -->
+            <div class="chat-list">
+                <div class="chat-item active">
+                    <div class="chat-avatar">🤖</div>
+                    <div class="chat-preview">
+                        <div class="chat-name">Karthika</div>
+                        <div class="last-message">Your AI companion is ready to chat!</div>
+                    </div>
+                    <div class="chat-meta">
+                        <div class="message-time">now</div>
                     </div>
                 </div>
             </div>
-        </main>
-
-        <!-- Input Area -->
-        <div class="input-container">
-            <div class="input-wrapper">
-                <input type="text" id="messageInput" placeholder="Type your message here..." maxlength="500">
-                <button id="sendButton" class="send-btn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22,2 15,22 11,13 2,9"></polygon>
-                    </svg>
-                </button>
-            </div>
         </div>
 
-        <!-- Footer -->
-        <footer class="footer">
-            Made with 💙 by [Your Name]
-        </footer>
+        <!-- Chat Area -->
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="chat-avatar">🤖</div>
+                <div class="chat-info">
+                    <div class="chat-name">Karthika</div>
+                    <div class="chat-status">online</div>
+                </div>
+                <div class="chat-actions">
+                    <button class="action-btn" id="searchBtn" title="Search">🔍</button>
+                    <button class="action-btn" id="settingsBtn" title="Settings">⚙️</button>
+                    <button class="action-btn" id="menuBtn" title="Menu">⋮</button>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+                <!-- Messages will be added here -->
+            </div>
+
+            <div class="message-input-area">
+                <button class="action-btn" title="Emoji">🙂</button>
+                <button class="action-btn" title="Attach">📎</button>
+                <div class="input-wrapper">
+                    <input type="text" class="message-input" id="messageInput" placeholder="Type a message">
+                </div>
+                <button class="send-button" id="sendButton">➤</button>
+            </div>
+        </div>
     </div>
 
     <!-- Memory Modal -->
@@ -95,51 +96,133 @@
 
     <!-- Settings Modal -->
     <div id="settingsModal" class="modal hidden">
-        <div class="modal-content">
+        <div class="modal-content whatsapp-settings">
             <div class="modal-header">
-                <h3>⚙️ Settings</h3>
+                <h3>Settings</h3>
                 <button class="modal-close">&times;</button>
             </div>
             <div class="modal-body">
+                <!-- Profile Section -->
                 <div class="settings-section">
-                    <h4>Appearance</h4>
-                    <div class="setting-item">
-                        <label>Theme:</label>
-                        <select id="themeSelect">
+                    <div class="profile-header">
+                        <div class="profile-avatar">👤</div>
+                        <div class="profile-info">
+                            <input type="text" id="userNameInput" placeholder="Your name" class="profile-name">
+                            <span class="profile-status">Hey there! I am using Karthika.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Settings -->
+                <div class="settings-section">
+                    <h4>Account</h4>
+                    <div class="setting-row" id="privacyBtn">
+                        <span class="setting-icon">🔒</span>
+                        <span class="setting-text">Privacy</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="securityBtn">
+                        <span class="setting-icon">🛡️</span>
+                        <span class="setting-text">Security</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="twoStepBtn">
+                        <span class="setting-icon">🔐</span>
+                        <span class="setting-text">Two-step verification</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                </div>
+
+                <!-- Chat Settings -->
+                <div class="settings-section">
+                    <h4>Chats</h4>
+                    <div class="setting-row">
+                        <span class="setting-icon">🌙</span>
+                        <span class="setting-text">Theme</span>
+                        <select id="themeSelect" class="setting-select">
                             <option value="light">Light</option>
                             <option value="dark">Dark</option>
                         </select>
                     </div>
-                    <div class="setting-item">
-                        <label>Font Size:</label>
-                        <select id="fontSizeSelect">
+                    <div class="setting-row">
+                        <span class="setting-icon">🔤</span>
+                        <span class="setting-text">Font Size</span>
+                        <select id="fontSizeSelect" class="setting-select">
                             <option value="small">Small</option>
                             <option value="medium">Medium</option>
                             <option value="large">Large</option>
                         </select>
                     </div>
-                </div>
-                
-                <div class="settings-section">
-                    <h4>Chat</h4>
-                    <div class="setting-item">
-                        <label>AI Name:</label>
-                        <input type="text" id="aiNameInput" placeholder="Enter AI name">
+                    <div class="setting-row">
+                        <span class="setting-icon">🤖</span>
+                        <span class="setting-text">AI Name</span>
+                        <input type="text" id="aiNameInput" placeholder="Karthika" class="setting-input">
                     </div>
-                    <div class="setting-item">
-                        <label>Your Name:</label>
-                        <input type="text" id="userNameInput" placeholder="Enter your name">
-                    </div>
-                    <div class="setting-item">
-                        <label>Auto-scroll:</label>
-                        <input type="checkbox" id="autoScrollCheck" checked>
+                    <div class="setting-row">
+                        <span class="setting-icon">📜</span>
+                        <span class="setting-text">Auto-scroll</span>
+                        <input type="checkbox" id="autoScrollCheck" checked class="setting-toggle">
                     </div>
                 </div>
-                
+
+                <!-- Notifications -->
                 <div class="settings-section">
-                    <h4>Data</h4>
-                    <button id="clearChatBtn" class="btn btn-secondary">Clear Chat History</button>
-                    <button id="exportDataBtn" class="btn btn-secondary">Export Data</button>
+                    <h4>Notifications</h4>
+                    <div class="setting-row">
+                        <span class="setting-icon">🔔</span>
+                        <span class="setting-text">Message notifications</span>
+                        <input type="checkbox" id="messageNotifications" checked class="setting-toggle">
+                    </div>
+                    <div class="setting-row">
+                        <span class="setting-icon">🔊</span>
+                        <span class="setting-text">Sound</span>
+                        <input type="checkbox" id="soundNotifications" checked class="setting-toggle">
+                    </div>
+                    <div class="setting-row">
+                        <span class="setting-icon">📳</span>
+                        <span class="setting-text">Vibrate</span>
+                        <input type="checkbox" id="vibrateNotifications" checked class="setting-toggle">
+                    </div>
+                </div>
+
+                <!-- Storage and Data -->
+                <div class="settings-section">
+                    <h4>Storage and data</h4>
+                    <div class="setting-row" id="storageUsageBtn">
+                        <span class="setting-icon">💾</span>
+                        <span class="setting-text">Storage usage</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="exportDataBtn">
+                        <span class="setting-icon">📤</span>
+                        <span class="setting-text">Export chat</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="clearChatBtn">
+                        <span class="setting-icon">🗑️</span>
+                        <span class="setting-text">Clear all chats</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                </div>
+
+                <!-- Help -->
+                <div class="settings-section">
+                    <h4>Help</h4>
+                    <div class="setting-row" id="helpBtn">
+                        <span class="setting-icon">❓</span>
+                        <span class="setting-text">Help</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="contactBtn">
+                        <span class="setting-icon">📞</span>
+                        <span class="setting-text">Contact us</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
+                    <div class="setting-row" id="aboutBtn">
+                        <span class="setting-icon">ℹ️</span>
+                        <span class="setting-text">About</span>
+                        <span class="setting-arrow">›</span>
+                    </div>
                 </div>
                 
                 <div class="settings-actions">
@@ -182,10 +265,8 @@
             window.location.href = 'login.html';
         }
         
-
-        
-        // Initialize chat
-        document.addEventListener('DOMContentLoaded', initializeChat);
+        // Initialize WhatsApp-style chat
+        document.addEventListener('DOMContentLoaded', initializeWhatsAppChat);
     </script>
 </body>
 </html>

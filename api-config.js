@@ -9,16 +9,25 @@ const API_CONFIG = {
         // Chat System
         CHAT: '/chat',
         HISTORY: '/history',
+        SEARCH: '/search/messages',
+        STATUS: '/status',
         
         // Memory Management
         MEMORY: '/memory',
         
         // Stored Procedures
         PROCEDURES: '/procedures',
+        EXECUTE_PROCEDURE: (name) => `/procedures/${name}/execute`,
         
         // Settings Management
         SETTINGS: '/settings',
+        USER_SETTINGS: '/settings/user',
+        RESET_SETTINGS: '/settings/user/reset',
+        
+        // Data Management
         EXPORT: '/export',
+        EXPORT_USER: '/export/user',
+        CLEAR_HISTORY: '/history/user',
         
         // System
         HEALTH: '/'
@@ -27,7 +36,26 @@ const API_CONFIG = {
     // Helper functions
     getUserSettingsUrl: (userId = 'user') => `${API_CONFIG.BASE_URL}/settings/${userId}`,
     getExportUrl: (userId = 'user') => `${API_CONFIG.BASE_URL}/export/${userId}`,
-    getHistoryUrl: (userId = 'user') => `${API_CONFIG.BASE_URL}/history/${userId}`
+    getHistoryUrl: (userId = 'user') => `${API_CONFIG.BASE_URL}/history/${userId}`,
+    getUserUrl: (userId) => `${API_CONFIG.BASE_URL}/users/${userId}`,
+    getMemoryUrl: (memoryId) => `${API_CONFIG.BASE_URL}/memory/${memoryId}`,
+    getProcedureUrl: (procedureId) => `${API_CONFIG.BASE_URL}/procedures/${procedureId}`,
+    
+    // Request helpers
+    getAuthHeaders: (token) => ({
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+    }),
+    
+    // Status codes
+    STATUS: {
+        OK: 200,
+        CREATED: 201,
+        UNAUTHORIZED: 401,
+        FORBIDDEN: 403,
+        NOT_FOUND: 404,
+        SERVER_ERROR: 500
+    }
 };
 
 // Export for use in other files
