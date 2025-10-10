@@ -11,10 +11,15 @@
         <!-- Header -->
         <header class="header">
             <h1>[AI Name] 💙 — Your Caring Companion</h1>
+            <div class="user-info" id="userInfo" style="display: none;">
+                <img id="userPicture" class="user-avatar" alt="User">
+                <span id="userNameDisplay"></span>
+            </div>
             <div class="header-controls">
                 <button id="proceduresBtn" class="btn-icon" title="Procedures">⚡</button>
                 <button id="historyBtn" class="btn-icon" title="Chat History">📜</button>
                 <button id="memoryBtn" class="btn-icon" title="My Memories">🧩</button>
+                <button id="settingsBtn" class="btn-icon" title="Settings">⚙️</button>
                 <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
                 <button id="logoutBtn" class="btn-icon" title="Logout">🚪</button>
             </div>
@@ -88,6 +93,63 @@
         </div>
     </div>
 
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ Settings</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <h4>Appearance</h4>
+                    <div class="setting-item">
+                        <label>Theme:</label>
+                        <select id="themeSelect">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label>Font Size:</label>
+                        <select id="fontSizeSelect">
+                            <option value="small">Small</option>
+                            <option value="medium">Medium</option>
+                            <option value="large">Large</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4>Chat</h4>
+                    <div class="setting-item">
+                        <label>AI Name:</label>
+                        <input type="text" id="aiNameInput" placeholder="Enter AI name">
+                    </div>
+                    <div class="setting-item">
+                        <label>Your Name:</label>
+                        <input type="text" id="userNameInput" placeholder="Enter your name">
+                    </div>
+                    <div class="setting-item">
+                        <label>Auto-scroll:</label>
+                        <input type="checkbox" id="autoScrollCheck" checked>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4>Data</h4>
+                    <button id="clearChatBtn" class="btn btn-secondary">Clear Chat History</button>
+                    <button id="exportDataBtn" class="btn btn-secondary">Export Data</button>
+                </div>
+                
+                <div class="settings-actions">
+                    <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+                    <button id="resetSettingsBtn" class="btn btn-secondary">Reset to Default</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Procedures Modal -->
     <div id="proceduresModal" class="modal hidden">
         <div class="modal-content">
@@ -119,6 +181,8 @@
         if (!localStorage.getItem('token')) {
             window.location.href = 'login.html';
         }
+        
+
         
         // Initialize chat
         document.addEventListener('DOMContentLoaded', initializeChat);

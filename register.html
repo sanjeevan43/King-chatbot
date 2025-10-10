@@ -12,6 +12,8 @@
             <h1>Join [AI Name] 💙</h1>
             <p>Create your account</p>
             
+
+            
             <form id="registerForm">
                 <div class="form-group">
                     <input type="text" id="username" placeholder="Username" required>
@@ -30,7 +32,7 @@
             
             <p class="auth-link">Already have an account? <a href="login.html">Login here</a></p>
             <button type="button" id="guestRegisterBtn" class="btn btn-guest">Continue as Guest</button>
-            <a href="simple-chat.html" class="btn btn-chatbot" style="margin-top: 0.5rem; display: block;">Try Simple Chat</a>
+            <a href="index.html" class="btn btn-secondary" style="margin-top: 0.5rem; display: block;">← Back to Home</a>
 
             <div id="errorMsg" class="error-msg hidden"></div>
         </div>
@@ -38,14 +40,22 @@
     
     <script src="static/script.js"></script>
     <script>
+
+        
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             await handleRegister();
         });
         
         document.getElementById('guestRegisterBtn').addEventListener('click', () => {
+            localStorage.setItem('isGuest', 'true');
             window.location.href = 'simple-chat.html';
         });
+        
+        // Check if already logged in
+        if (localStorage.getItem('token')) {
+            window.location.href = 'chat.html';
+        }
     </script>
 </body>
 </html>

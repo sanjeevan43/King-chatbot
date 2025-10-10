@@ -12,7 +12,9 @@
             <h1>[AI Name] 💙 — Your Caring Companion</h1>
             <div class="header-controls">
                 <button id="changeName" class="btn-icon" title="Change Names">👤</button>
+                <button id="settingsBtn" class="btn-icon" title="Settings">⚙️</button>
                 <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
+                <button id="homeBtn" class="btn-icon" title="Home">🏠</button>
             </div>
         </header>
 
@@ -57,7 +59,18 @@
             initializeTheme();
             setupEventListeners();
             showWelcomeMessage();
+            loadGuestSettings();
         });
+        
+        function loadGuestSettings() {
+            const settings = JSON.parse(localStorage.getItem('guestSettings') || '{}');
+            
+            const theme = settings.theme || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+            
+            const fontSize = settings.fontSize || 'medium';
+            document.documentElement.setAttribute('data-font-size', fontSize);
+        }
 
         function setupEventListeners() {
             document.getElementById('sendButton').addEventListener('click', sendMessage);
@@ -70,6 +83,24 @@
             
             document.getElementById('themeToggle').addEventListener('click', toggleTheme);
             document.getElementById('changeName').addEventListener('click', changeName);
+            document.getElementById('settingsBtn').addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                
+                document.documentElement.setAttribute('data-theme', newTheme);
+                
+                const settings = JSON.parse(localStorage.getItem('guestSettings') || '{}');
+                settings.theme = newTheme;
+                localStorage.setItem('guestSettings', JSON.stringify(settings));
+                
+                alert(`Theme changed to ${newTheme} mode!`);
+            });
+            document.getElementById('homeBtn').addEventListener('click', () => {
+                if (confirm('Go back to home? Your chat will be lost.')) {
+                    localStorage.removeItem('isGuest');
+                    window.location.href = 'index.html';
+                }
+            });
             
             document.getElementById('messageInput').addEventListener('input', () => {
                 const hasText = document.getElementById('messageInput').value.trim().length > 0;

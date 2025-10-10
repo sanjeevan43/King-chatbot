@@ -133,6 +133,16 @@ body {
     text-decoration: none;
 }
 
+.btn-google {
+    background: #4285f4;
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
 .btn:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-lg);
@@ -146,8 +156,55 @@ body {
 
 .auth-buttons {
     display: flex;
+    flex-direction: column;
     gap: 1rem;
     margin-bottom: 1rem;
+}
+
+.divider {
+    text-align: center;
+    margin: 1rem 0;
+    color: var(--text-light);
+    font-size: 0.9rem;
+    position: relative;
+}
+
+.divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--border-color);
+    z-index: 1;
+}
+
+.divider::after {
+    content: 'OR';
+    background: var(--chat-bg);
+    padding: 0 1rem;
+    position: relative;
+    z-index: 2;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 1rem;
+}
+
+.user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-color);
+}
+
+.g_id_signin {
+    margin: 0 auto !important;
+    margin-bottom: 1rem !important;
 }
 
 .auth-link {
@@ -534,6 +591,74 @@ body {
     font-family: monospace;
     font-size: 0.875rem;
     white-space: pre-wrap;
+}
+
+/* Settings Styles */
+.settings-section {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.settings-section:last-child {
+    border-bottom: none;
+}
+
+.settings-section h4 {
+    margin-bottom: 0.75rem;
+    color: var(--text-color);
+    font-size: 1rem;
+}
+
+.setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    gap: 1rem;
+}
+
+.setting-item label {
+    font-weight: 500;
+    color: var(--text-color);
+    min-width: 100px;
+}
+
+.setting-item select,
+.setting-item input[type="text"] {
+    flex: 1;
+    max-width: 200px;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+
+.setting-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+}
+
+.settings-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Font Size Variants */
+[data-font-size="small"] .message-content {
+    font-size: 0.875rem;
+}
+
+[data-font-size="medium"] .message-content {
+    font-size: 1rem;
+}
+
+[data-font-size="large"] .message-content {
+    font-size: 1.125rem;
 }
 
 /* Animations */

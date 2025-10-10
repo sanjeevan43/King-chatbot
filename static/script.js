@@ -1,5 +1,5 @@
 // Configuration
-const API_BASE_URL = 'https://hopeai-backend.vercel.app';
+const API_BASE_URL = 'https://king-chatbot-backend.vercel.app';
 
 // Global state
 let authToken = null;
@@ -33,6 +33,7 @@ async function handleRegister() {
         });
         
         if (response.ok) {
+            alert('Registration successful! Please login.');
             window.location.href = 'login.html';
         } else {
             const data = await response.json();
@@ -68,6 +69,7 @@ async function handleLogin() {
         if (response.ok) {
             const data = await response.json();
             localStorage.setItem(TOKEN_KEY, data.access_token);
+            localStorage.removeItem('isGuest');
             window.location.href = 'chat.html';
         } else {
             const data = await response.json();
@@ -81,10 +83,19 @@ async function handleLogin() {
 }
 
 function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(CHAT_KEY);
-    localStorage.removeItem('isGuest');
-    window.location.href = 'login.html';
+    if (confirm('Are you sure you want to logout?')) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(CHAT_KEY);
+        localStorage.removeItem('isGuest');
+        localStorage.removeItem('googleAuth');
+        localStorage.removeItem('userEmail');
+        localStorage.removeItem('userName');
+        localStorage.removeItem('userPicture');
+        
+
+        
+        window.location.href = 'index.html';
+    }
 }
 
 // Chat Functions
@@ -95,7 +106,7 @@ async function initializeChat() {
         return;
     }
     
-    initializeTheme();
+    loadSettings();
     setupEventListeners();
     loadChatHistory();
     showWelcomeMessage();
@@ -117,6 +128,7 @@ function setupEventListeners() {
     document.getElementById('memoryBtn').addEventListener('click', () => openModal('memoryModal'));
     document.getElementById('historyBtn').addEventListener('click', () => openModal('historyModal'));
     document.getElementById('proceduresBtn').addEventListener('click', () => openModal('proceduresModal'));
+    document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
     
     // Modal close buttons
     document.querySelectorAll('.modal-close').forEach(btn => {
@@ -143,6 +155,16 @@ function setupEventListeners() {
     // Procedure functions
     document.getElementById('executeProcedureBtn').addEventListener('click', executeProcedure);
     document.getElementById('createProcedureBtn').addEventListener('click', createProcedure);
+    
+    // Settings functions
+    document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+    document.getElementById('resetSettingsBtn').addEventListener('click', resetSettings);
+    document.getElementById('clearChatBtn').addEventListener('click', clearChatHistory);
+    document.getElementById('exportDataBtn').addEventListener('click', exportData);
+    document.getElementById('themeSelect').addEventListener('change', (e) => {
+        document.documentElement.setAttribute('data-theme', e.target.value);
+    });
+    document.getElementById('fontSizeSelect').addEventListener('change', applyFontSize);
     
     // Input validation
     document.getElementById('messageInput').addEventListener('input', () => {
@@ -438,6 +460,166 @@ async function createProcedure() {
     }
 }
 
+// Settings Functions
+async function loadSettings() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/settings/user`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        let settings = {};
+        if (response.ok) {
+            const data = await response.json();
+            settings = data.settings || {};
+        }
+        
+        // Apply theme
+        const theme = settings.theme || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        if (document.getElementById('themeSelect')) {
+            document.getElementById('themeSelect').value = theme;
+        }
+        
+        // Apply font size
+        const fontSize = settings.fontSize || 'medium';
+        document.documentElement.setAttribute('data-font-size', fontSize);
+        if (document.getElementById('fontSizeSelect')) {
+            document.getElementById('fontSizeSelect').value = fontSize;
+        }
+        
+        // Apply names
+        if (document.getElementById('aiNameInput')) {
+            document.getElementById('aiNameInput').value = settings.aiName || 'Hope AI';
+        }
+        if (document.getElementById('userNameInput')) {
+            document.getElementById('userNameInput').value = settings.userName || 'User';
+        }
+        
+        // Apply auto-scroll
+        if (document.getElementById('autoScrollCheck')) {
+            document.getElementById('autoScrollCheck').checked = settings.autoScroll !== false;
+        }
+    } catch (error) {
+        console.error('Error loading settings:', error);
+        // Fallback to defaults
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-font-size', 'medium');
+    }
+}
+
+async function saveSettings() {
+    const settings = {
+        theme: document.getElementById('themeSelect').value,
+        fontSize: document.getElementById('fontSizeSelect').value,
+        aiName: document.getElementById('aiNameInput').value,
+        userName: document.getElementById('userNameInput').value,
+        autoScroll: document.getElementById('autoScrollCheck').checked
+    };
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/settings/user`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(settings)
+        });
+        
+        if (response.ok) {
+            loadSettings();
+            closeModal('settingsModal');
+            alert('Settings saved!');
+        } else {
+            throw new Error('Failed to save settings');
+        }
+    } catch (error) {
+        console.error('Error saving settings:', error);
+        alert('Failed to save settings. Please try again.');
+    }
+}
+
+async function resetSettings() {
+    if (confirm('Reset all settings to default?')) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/settings/user/reset`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            
+            if (response.ok) {
+                loadSettings();
+                alert('Settings reset to default!');
+            } else {
+                throw new Error('Failed to reset settings');
+            }
+        } catch (error) {
+            console.error('Error resetting settings:', error);
+            alert('Failed to reset settings. Please try again.');
+        }
+    }
+}
+
+function applyFontSize() {
+    const fontSize = document.getElementById('fontSizeSelect').value;
+    document.documentElement.setAttribute('data-font-size', fontSize);
+}
+
+async function clearChatHistory() {
+    if (confirm('Clear all chat history? This cannot be undone.')) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/history/user`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            
+            if (response.ok) {
+                localStorage.removeItem(CHAT_KEY);
+                document.getElementById('chatMessages').innerHTML = '';
+                showWelcomeMessage();
+                alert('Chat history cleared!');
+            } else {
+                throw new Error('Failed to clear history');
+            }
+        } catch (error) {
+            console.error('Error clearing history:', error);
+            alert('Failed to clear history. Please try again.');
+        }
+    }
+}
+
+async function exportData() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/export/user`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                include_chat: true,
+                include_settings: true
+            })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chatbot-data-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        } else {
+            throw new Error('Failed to export data');
+        }
+    } catch (error) {
+        console.error('Error exporting data:', error);
+        alert('Failed to export data. Please try again.');
+    }
+}
+
 // Modal Functions
 function openModal(modalId) {
     document.getElementById(modalId).classList.remove('hidden');
@@ -446,6 +628,7 @@ function openModal(modalId) {
     if (modalId === 'memoryModal') loadMemories();
     if (modalId === 'historyModal') loadHistory();
     if (modalId === 'proceduresModal') loadProcedures();
+    if (modalId === 'settingsModal') loadSettings();
 }
 
 function closeModal(modalId) {
