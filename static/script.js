@@ -1508,6 +1508,47 @@ function promptAINameChange() {
     }
 }
 
+// WhatsApp Features
+async function setCustomName(targetType, customName) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/settings/1/custom-name`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ customName, targetType, targetId: 1 })
+        });
+        
+        if (response.ok) {
+            localStorage.setItem(`custom${targetType}Name`, customName);
+            return true;
+        }
+    } catch (error) {
+        console.error('Error setting custom name:', error);
+    }
+    return false;
+}
+
+function createNewChat() {
+    const chatName = prompt('Enter chat name:');
+    if (chatName && chatName.trim()) {
+        const isGroup = confirm('Create as group chat?');
+        alert(`Creating ${isGroup ? 'group' : 'individual'} chat: ${chatName}`);
+    }
+}
+
+function showChatRoles() {
+    const roles = ['Admin', 'Moderator', 'Member'];
+    const currentRole = localStorage.getItem('userRole') || 'Member';
+    const newRole = prompt(`Current role: ${currentRole}\nAvailable roles: ${roles.join(', ')}\nEnter new role:`);
+    
+    if (newRole && roles.includes(newRole)) {
+        localStorage.setItem('userRole', newRole);
+        alert(`Role updated to: ${newRole}`);
+    }
+}
+
 // Additional button functions
 function handleEmojiClick() {
     const emojis = ['😊', '😂', '❤️', '👍', '😢', '😮', '😡', '🤔', '👏', '🙏'];
