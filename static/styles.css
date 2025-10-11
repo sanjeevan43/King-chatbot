@@ -308,13 +308,47 @@ body {
 }
 
 .btn-google {
-    background: #4285f4;
-    color: white;
-    border: none;
+    background: white;
+    color: #333;
+    border: 2px solid #e0e0e0;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 12px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-google:hover {
+    border-color: #4285f4;
+    box-shadow: 0 4px 12px rgba(66, 133, 244, 0.15);
+    transform: translateY(-2px);
+}
+
+.btn-google svg {
+    width: 20px;
+    height: 20px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--green-primary), #00d4aa);
+    border: none;
+    color: white;
+    font-weight: 600;
+}
+
+.btn-secondary {
+    background: #f8f9fa;
+    color: #333;
+    border: 2px solid #e9ecef;
+    font-weight: 500;
+}
+
+.btn-guest {
+    background: linear-gradient(135deg, #6c757d, #5a6268);
+    color: white;
+    border: none;
+    font-weight: 500;
 }
 
 .btn:hover {
@@ -704,19 +738,91 @@ body {
 
 .auth-card {
     background: white;
-    padding: 32px;
-    border-radius: 8px;
-    box-shadow: 0 17px 50px rgba(11, 20, 26, 0.19);
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(11, 20, 26, 0.15);
     width: 100%;
-    max-width: 400px;
+    max-width: 420px;
     text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--green-primary), #00d4aa);
+}
+
+.logo-section {
+    margin-bottom: 32px;
+}
+
+.logo-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
 }
 
 .auth-card h1 {
-    font-size: 28px;
+    font-size: 32px;
     margin-bottom: 8px;
     color: var(--green-primary);
-    font-weight: 300;
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--green-primary), #00d4aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.features {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #666;
+}
+
+.feature-icon {
+    font-size: 20px;
+}
+
+.divider {
+    text-align: center;
+    margin: 20px 0;
+    color: #999;
+    font-size: 14px;
+    position: relative;
+}
+
+.divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #e0e0e0;
+}
+
+.divider::after {
+    content: 'or';
+    background: white;
+    padding: 0 16px;
+    position: relative;
 }
 
 /* Default to dark theme */

@@ -41,10 +41,12 @@ const API_CONFIG = {
     getMemoryUrl: (memoryId) => `${API_CONFIG.BASE_URL}/memory/${memoryId}`,
     getProcedureUrl: (procedureId) => `${API_CONFIG.BASE_URL}/procedures/${procedureId}`,
     
-    // Request helpers
+    // Request helpers with CSRF protection
     getAuthHeaders: (token) => ({
         'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': sessionStorage.getItem('csrf-token') || 'no-token'
     }),
     
     // Status codes

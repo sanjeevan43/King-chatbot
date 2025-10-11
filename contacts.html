@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hope - Contacts</title>
+    <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+    <div class="whatsapp-web">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="profile-photo">👤</div>
+                <div class="sidebar-actions">
+                    <button class="action-btn" onclick="window.location.href='chat.html'">💬</button>
+                    <button class="action-btn" onclick="addContact()">➕</button>
+                </div>
+            </div>
+            
+            <div class="chat-list" id="contactsList">
+                <!-- Contacts will be loaded here -->
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="chat-info">
+                    <div class="chat-name">Contacts</div>
+                    <div class="chat-status">Manage your contacts</div>
+                </div>
+            </div>
+
+            <div class="messages-container">
+                <div style="text-align: center; padding: 50px; color: var(--text-secondary);">
+                    <h3>Select a contact to start chatting</h3>
+                    <p>Your contacts will appear on the left</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/script.js"></script>
+    <script>
+        async function loadContacts() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/contacts`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                
+                if (response.ok) {
+                    const contacts = await response.json();
+                    displayContacts(contacts);
+                }
+            } catch (error) {
+                console.error('Error loading contacts:', error);
+            }
+        }
+
+        function displayContacts(contacts) {
+            const contactsList = document.getElementById('contactsList');
+            contactsList.innerHTML = '';
+            
+            contacts.forEach(contact => {
+                const contactDiv = document.createElement('div');
+                contactDiv.className = 'chat-item';
+                contactDiv.innerHTML = `
+                    <div class="chat-avatar">${contact.name.charAt(0).toUpperCase()}</div>
+                    <div class="chat-preview">
+                        <div class="chat-name">${contact.name}</div>
+                        <div class="last-message">${contact.email || contact.phone || 'No info'}</div>
+                    </div>
+                    <div class="chat-meta">
+                        <button onclick="deleteContact(${contact.id})" class="action-btn">🗑️</button>
+                    </div>
+                `;
+                contactsList.appendChild(contactDiv);
+            });
+        }
+
+        async function addContact() {
+            const name = prompt('Contact name:');
+            const email = prompt('Contact email (optional):');
+            
+            if (!name) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/contacts`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, email })
+                });
+                
+                if (response.ok) {
+                    loadContacts();
+                }
+            } catch (error) {
+                console.error('Error adding contact:', error);
+            }
+        }
+
+        async function deleteContact(contactId) {
+            if (!confirm('Delete this contact?')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/contacts/${contactId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                
+                if (response.ok) {
+                    loadContacts();
+                }
+            } catch (error) {
+                console.error('Error deleting contact:', error);
+            }
+        }
+
+        // Load contacts on page load
+        document.addEventListener('DOMContentLoaded', loadContacts);
+    </script>
+</body>
+</html>

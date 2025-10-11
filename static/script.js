@@ -5,6 +5,22 @@ const API_BASE_URL = 'https://king-chatbot-backend.vercel.app';
 let authToken = null;
 let isLoading = false;
 
+// Security functions
+function sanitizeInput(input) {
+    if (typeof input !== 'string') return input;
+    return input
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;')
+        .replace(/\//g, '&#x2F;');
+}
+
+function validateInput(input, maxLength = 1000) {
+    if (!input || typeof input !== 'string') return false;
+    return input.trim().length > 0 && input.length <= maxLength;
+}
+
 // Storage keys
 const TOKEN_KEY = 'token';
 const THEME_KEY = 'ai-theme';
@@ -84,6 +100,11 @@ async function handleLogin() {
 
 function logout() {
     if (confirm('Are you sure you want to logout?')) {
+        // Sign out from Firebase if Google authenticated
+        if (localStorage.getItem('googleAuth') && typeof firebase !== 'undefined') {
+            firebase.auth().signOut();
+        }
+        
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(CHAT_KEY);
         localStorage.removeItem('isGuest');
@@ -92,8 +113,6 @@ function logout() {
         localStorage.removeItem('userName');
         localStorage.removeItem('userPicture');
         
-
-        
         window.location.href = 'index.html';
     }
 }
@@ -101,7 +120,9 @@ function logout() {
 // Chat Functions
 async function initializeChat() {
     authToken = localStorage.getItem(TOKEN_KEY);
-    if (!authToken) {
+    const isGoogleAuth = localStorage.getItem('googleAuth');
+    
+    if (!authToken && !isGoogleAuth) {
         window.location.href = 'login.html';
         return;
     }
@@ -210,9 +231,10 @@ function showWelcomeMessage() {
     const messages = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
     if (messages.length === 0) {
         const isGuest = localStorage.getItem('isGuest');
+        const aiName = localStorage.getItem('aiName') || 'Your-AI';
         const welcomeMessage = isGuest 
-            ? "Hey there 👋, I'm [AI Name] — your caring AI friend! You're using guest mode. How are you feeling today?"
-            : "Hey there 👋, I'm [AI Name] — your caring AI friend! How are you feeling today?";
+            ? `Hey there 👋, I'm ${aiName} — your caring AI friend! You're using guest mode. How are you feeling today?`
+            : `Hey there 👋, I'm ${aiName} — your caring AI friend! How are you feeling today?`;
         addMessage(welcomeMessage, 'ai', false);
     }
 }
@@ -221,7 +243,10 @@ async function sendMessage() {
     const messageInput = document.getElementById('messageInput');
     const message = messageInput.value.trim();
     
-    if (!message || isLoading) return;
+    if (!validateInput(message) || isLoading) {
+        showError('Please enter a valid message');
+        return;
+    }
     
     // Add user message
     addMessage(message, 'user');
@@ -232,13 +257,19 @@ async function sendMessage() {
     showLoading();
     
     try {
+        const userId = localStorage.getItem('userId') || 1;
+        const aiName = localStorage.getItem('aiName') || 'Your-AI';
         const response = await fetch(`${API_BASE_URL}/chat`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${authToken}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ message })
+            body: JSON.stringify({ 
+                message: message,
+                user_id: userId,
+                ai_name: aiName
+            })
         });
         
         if (response.ok) {
@@ -259,9 +290,10 @@ async function sendMessage() {
 
 function generateLocalResponse(userMessage) {
     const lowerMessage = userMessage.toLowerCase();
+    const aiName = localStorage.getItem('aiName') || 'Your-AI';
     
     if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
-        return "Hello! I'm Karthika, your caring AI companion. How are you feeling today? 😊";
+        return `Hello! I'm ${aiName}, your caring AI companion. How are you feeling today? 😊`;
     }
     if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
         return "I'm sorry you're feeling sad. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. 💙";
@@ -300,14 +332,17 @@ function addMessage(content, sender, save = true) {
     const messageContent = document.createElement('div');
     messageContent.className = 'message-content';
     
+    // Sanitize content to prevent XSS
+    const sanitizedContent = content.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
     if (sender === 'ai') {
-        messageContent.innerHTML = '';
+        messageContent.textContent = '';
         messageDiv.appendChild(messageContent);
         chatMessages.appendChild(messageDiv);
         scrollToBottom();
-        typeMessage(messageContent, content);
+        typeMessage(messageContent, sanitizedContent);
     } else {
-        messageContent.textContent = content;
+        messageContent.textContent = sanitizedContent;
         messageDiv.appendChild(messageContent);
         chatMessages.appendChild(messageDiv);
         scrollToBottom();
@@ -580,7 +615,8 @@ async function loadSettings() {
     // Try to load from backend first if authenticated
     if (authToken) {
         try {
-            const response = await fetch(`${API_BASE_URL}/settings/user`, {
+            const userId = localStorage.getItem('userId') || 1;
+            const response = await fetch(`${API_BASE_URL}/settings/${userId}`, {
                 headers: { 'Authorization': `Bearer ${authToken}` }
             });
             if (response.ok) {
@@ -612,7 +648,12 @@ async function loadSettings() {
     
     // Apply names
     if (document.getElementById('aiNameInput')) {
-        document.getElementById('aiNameInput').value = settings.aiName || 'Karthika';
+        document.getElementById('aiNameInput').value = settings.aiName || localStorage.getItem('aiName') || 'Your-AI';
+    }
+    
+    // Store AI name globally
+    if (settings.aiName) {
+        localStorage.setItem('aiName', settings.aiName);
     }
     if (document.getElementById('userNameInput')) {
         document.getElementById('userNameInput').value = settings.userName || 'User';
@@ -628,13 +669,20 @@ async function loadSettings() {
 }
 
 async function saveSettings() {
+    const aiName = document.getElementById('aiNameInput').value || 'Your-AI';
     const settings = {
         theme: document.getElementById('themeSelect').value,
         fontSize: document.getElementById('fontSizeSelect').value,
-        aiName: document.getElementById('aiNameInput').value,
+        aiName: aiName,
         userName: document.getElementById('userNameInput').value,
         autoScroll: document.getElementById('autoScrollCheck').checked
     };
+    
+    // Store AI name globally
+    localStorage.setItem('aiName', aiName);
+    
+    // Update chat name display
+    updateChatName(aiName);
     
     // Save to localStorage first
     localStorage.setItem('chatSettings', JSON.stringify(settings));
@@ -642,13 +690,24 @@ async function saveSettings() {
     // Try to sync with backend
     if (authToken) {
         try {
-            await fetch(`${API_BASE_URL}/settings/user`, {
+            const userId = localStorage.getItem('userId') || 1;
+            await fetch(`${API_BASE_URL}/settings/${userId}`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${authToken}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(settings)
+            });
+            
+            // Update AI name separately
+            await fetch(`${API_BASE_URL}/settings/${userId}/ai-name`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ aiName })
             });
         } catch (error) {
             console.log('Backend sync failed, settings saved locally');
@@ -739,7 +798,7 @@ async function exportData() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `karthika-chat-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `hope-chat-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
 }
@@ -753,7 +812,7 @@ function showStorageUsage() {
 }
 
 function showAbout() {
-    alert(`Karthika AI Chatbot\n\nVersion: 1.0.0\nDeveloped by: Karthika Team\nPowered by: King Chatbot Backend\n\nYour caring AI companion for meaningful conversations.`);
+    alert(`Hope AI Chatbot\n\nVersion: 1.0.0\nDeveloped by: Hope Team\nPowered by: King Chatbot Backend\n\nYour caring AI companion for meaningful conversations.`);
 }
 
 function showPrivacySettings() {
@@ -767,17 +826,17 @@ function showSecuritySettings() {
 }
 
 function showTwoStepVerification() {
-    const info = `Two-Step Verification\n\nAdd an extra layer of security to your account.\n\nWhen enabled, you'll need to enter a PIN when registering your phone number with Karthika again.\n\nThis feature will be available in the next update.`;
+    const info = `Two-Step Verification\n\nAdd an extra layer of security to your account.\n\nWhen enabled, you'll need to enter a PIN when registering your phone number with Hope again.\n\nThis feature will be available in the next update.`;
     alert(info);
 }
 
 function showHelp() {
-    const help = `Help & Support\n\n• FAQ: Check common questions\n• Contact Support: support@karthika.ai\n• Report a Problem: Use contact form\n• Terms of Service: Available on website\n• Privacy Policy: Available on website\n\nFor immediate assistance, contact our support team.`;
+    const help = `Help & Support\n\n• FAQ: Check common questions\n• Contact Support: support@hope.ai\n• Report a Problem: Use contact form\n• Terms of Service: Available on website\n• Privacy Policy: Available on website\n\nFor immediate assistance, contact our support team.`;
     alert(help);
 }
 
 function showContact() {
-    const contact = `Contact Information\n\n📧 Email: support@karthika.ai\n🌐 Website: karthika.ai\n📱 Support: Available 24/7\n\nWe're here to help! Feel free to reach out with any questions or feedback.`;
+    const contact = `Contact Information\n\n📧 Email: support@hope.ai\n🌐 Website: hope.ai\n📱 Support: Available 24/7\n\nWe're here to help! Feel free to reach out with any questions or feedback.`;
     alert(contact);
 }
 
@@ -805,9 +864,10 @@ Main Menu:
 2. Memory
 3. History
 4. Procedures
-5. Export Data
-6. Clear Chat
-7. Logout
+5. Change AI Name
+6. Export Data
+7. Clear Chat
+8. Logout
 
 What would you like to do?`;
     
@@ -818,9 +878,10 @@ What would you like to do?`;
         case '2': openModal('memoryModal'); break;
         case '3': openModal('historyModal'); break;
         case '4': openModal('proceduresModal'); break;
-        case '5': exportData(); break;
-        case '6': clearChatHistory(); break;
-        case '7': logout(); break;
+        case '5': promptAINameChange(); break;
+        case '6': exportData(); break;
+        case '7': clearChatHistory(); break;
+        case '8': logout(); break;
     }
 }
 
@@ -968,13 +1029,17 @@ async function sendWhatsAppMessage() {
     showTypingIndicator();
     
     try {
+        const userId = localStorage.getItem('googleAuth') ? 'google_user' : 1;
         const response = await fetch(`${API_BASE_URL}/chat`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${authToken}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ message })
+            body: JSON.stringify({ 
+                message: message,
+                user_id: userId
+            })
         });
         
         if (response.ok) {
@@ -1005,12 +1070,21 @@ function addWhatsAppMessage(content, type, save = true) {
         hour12: false 
     });
     
-    messageDiv.innerHTML = `
-        <div class="message-bubble">
-            <div class="message-text">${content}</div>
-            <div class="message-time">${timeString}</div>
-        </div>
-    `;
+    // Create elements safely to prevent XSS
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    
+    const textDiv = document.createElement('div');
+    textDiv.className = 'message-text';
+    textDiv.textContent = content; // Safe text assignment
+    
+    const timeDiv = document.createElement('div');
+    timeDiv.className = 'message-time';
+    timeDiv.textContent = timeString;
+    
+    bubble.appendChild(textDiv);
+    bubble.appendChild(timeDiv);
+    messageDiv.appendChild(bubble);
     
     messagesContainer.appendChild(messageDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
@@ -1049,9 +1123,10 @@ function hideTypingIndicator() {
 
 function generateWhatsAppResponse(userMessage) {
     const lowerMessage = userMessage.toLowerCase();
+    const aiName = localStorage.getItem('aiName') || 'Your-AI';
     
     if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
-        return "Hello! I'm Karthika, your caring AI companion. How are you feeling today? 😊";
+        return `Hello! I'm ${aiName}, your caring AI companion. How are you feeling today? 😊`;
     }
     if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
         return "I'm sorry you're feeling sad. Remember that it's okay to feel this way sometimes. You're not alone, and I'm here with you. 💙";
@@ -1091,9 +1166,10 @@ async function showWhatsAppWelcome() {
         // If no history, show welcome
         if (messagesContainer.children.length === 0) {
             const isGuest = localStorage.getItem('isGuest');
+            const aiName = localStorage.getItem('aiName') || 'Your-AI';
             const welcomeMessage = isGuest 
-                ? "Hey there 👋, I'm Karthika — your caring AI friend! You're using guest mode. How are you feeling today?"
-                : "Hey there 👋, I'm Karthika — your caring AI friend! How are you feeling today?";
+                ? `Hey there 👋, I'm ${aiName} — your caring AI friend! You're using guest mode. How are you feeling today?`
+                : `Hey there 👋, I'm ${aiName} — your caring AI friend! How are you feeling today?`;
             addWhatsAppMessage(welcomeMessage, 'incoming');
         }
     }
@@ -1123,20 +1199,20 @@ function displayChatList(chats) {
     
     chatList.innerHTML = '';
     
-    // Always show Karthika chat
-    const karthikaChat = document.createElement('div');
-    karthikaChat.className = 'chat-item active';
-    karthikaChat.innerHTML = `
+    // Always show Hope chat
+    const hopeChat = document.createElement('div');
+    hopeChat.className = 'chat-item active';
+    hopeChat.innerHTML = `
         <div class="chat-avatar">🤖</div>
         <div class="chat-preview">
-            <div class="chat-name">Karthika</div>
+            <div class="chat-name">Your-AI</div>
             <div class="last-message">Your AI companion is ready to chat!</div>
         </div>
         <div class="chat-meta">
             <div class="message-time">now</div>
         </div>
     `;
-    chatList.appendChild(karthikaChat);
+    chatList.appendChild(hopeChat);
 }
 
 async function loadWhatsAppHistory() {
@@ -1182,34 +1258,37 @@ async function searchMessages(query) {
     }
 }
 
-async function updateUserStatus(status) {
+// Status management
+async function updateUserStatus(status, message = 'Available') {
     try {
-        await fetch(`${API_BASE_URL}/status`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${authToken}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ status, message: 'Available' })
-        });
+        if (authToken) {
+            await fetch(`${API_BASE_URL}/status`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status, message })
+            });
+        }
+        
+        // Also store locally
+        const statusData = { status, message, timestamp: Date.now() };
+        localStorage.setItem('userStatus', JSON.stringify(statusData));
     } catch (error) {
         console.error('Error updating status:', error);
     }
 }
 
-async function loadUserProfile() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/users/profile`, {
-            headers: { 'Authorization': `Bearer ${authToken}` }
-        });
-        
-        if (response.ok) {
-            const profile = await response.json();
-            updateProfileDisplay(profile);
-        }
-    } catch (error) {
-        console.error('Error loading profile:', error);
-    }
+// User profile endpoint not available in backend
+// Using local storage for profile data
+function loadUserProfile() {
+    const profile = {
+        name: localStorage.getItem('userName') || 'User',
+        email: localStorage.getItem('userEmail') || '',
+        photo: localStorage.getItem('userPicture') || null
+    };
+    updateProfileDisplay(profile);
 }
 
 function updateProfileDisplay(profile) {
@@ -1261,29 +1340,20 @@ async function deleteProcedure(procedureId) {
     }
 }
 
-async function checkHealth() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/`);
-        return response.ok;
-    } catch (error) {
-        console.error('Health check failed:', error);
-        return false;
-    }
-}
+
 
 // Enhanced search functionality
 async function searchMessages(query) {
     try {
-        if (authToken) {
-            const response = await fetch(`${API_BASE_URL}/search/messages?q=${encodeURIComponent(query)}`, {
-                headers: { 'Authorization': `Bearer ${authToken}` }
-            });
-            
-            if (response.ok) {
-                const results = await response.json();
-                displaySearchResults(results, query);
-                return;
-            }
+        const userId = localStorage.getItem('userId') || 1;
+        const response = await fetch(`${API_BASE_URL}/search/messages?q=${encodeURIComponent(query)}&user_id=${userId}`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        
+        if (response.ok) {
+            const results = await response.json();
+            displaySearchResults(results, query);
+            return;
         }
         
         // Fallback to local search
@@ -1328,16 +1398,58 @@ async function updateUserStatus(status, message = 'Available') {
     }
 }
 
-// Initialize app with health check
+// Initialize app with enhanced health check
 async function initializeApp() {
     const isHealthy = await checkHealth();
+    const dbStatus = await checkDatabaseStatus();
+    
     if (!isHealthy) {
         console.warn('Backend health check failed - using offline mode');
+    }
+    
+    if (!dbStatus.connected) {
+        console.warn('Database connection issues detected');
     }
     
     // Set online status
     if (authToken) {
         updateUserStatus('online');
+    }
+}
+
+// Enhanced health check
+async function checkHealth() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/health`);
+        if (response.ok) {
+            const health = await response.json();
+            console.log('Health status:', health);
+            return health.status === 'healthy';
+        }
+        return false;
+    } catch (error) {
+        console.error('Health check failed:', error);
+        return false;
+    }
+}
+
+// Database status check
+async function checkDatabaseStatus() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/db/status`);
+        if (response.ok) {
+            const dbStatus = await response.json();
+            console.log('Database status:', dbStatus);
+            return {
+                connected: dbStatus.status === 'connected',
+                type: dbStatus.database_type,
+                tables: dbStatus.table_count
+            };
+        }
+        return { connected: false };
+    } catch (error) {
+        console.error('Database status check failed:', error);
+        return { connected: false };
     }
 }
 
@@ -1352,6 +1464,49 @@ window.addEventListener('unhandledrejection', (event) => {
 
 // Initialize on load
 window.addEventListener('load', initializeApp);
+
+// AI Name customization
+function updateChatName(aiName) {
+    const chatNames = document.querySelectorAll('.chat-name');
+    chatNames.forEach(element => {
+        if (element.textContent === 'Your-AI' || element.textContent.includes('Your-AI') || element.textContent === 'Hope' || element.textContent.includes('Hope')) {
+            element.textContent = aiName;
+        }
+    });
+}
+
+function promptAINameChange() {
+    const currentName = localStorage.getItem('aiName') || 'Your-AI';
+    const newName = prompt(`Current AI name: ${currentName}\n\nEnter new AI name:`, currentName);
+    
+    if (newName && newName.trim() && newName.trim() !== currentName) {
+        const aiName = newName.trim();
+        localStorage.setItem('aiName', aiName);
+        
+        // Update settings if available
+        const settings = JSON.parse(localStorage.getItem('chatSettings') || '{}');
+        settings.aiName = aiName;
+        localStorage.setItem('chatSettings', JSON.stringify(settings));
+        
+        // Update display
+        updateChatName(aiName);
+        
+        // Update input field if available
+        if (document.getElementById('aiNameInput')) {
+            document.getElementById('aiNameInput').value = aiName;
+        }
+        
+        alert(`AI name changed to: ${aiName}`);
+        
+        // Add confirmation message
+        if (typeof addMessage === 'function') {
+            addMessage(`Hi! I'm ${aiName} now. Nice to meet you! 😊`, 'ai');
+        }
+        if (typeof addWhatsAppMessage === 'function') {
+            addWhatsAppMessage(`Hi! I'm ${aiName} now. Nice to meet you! 😊`, 'incoming');
+        }
+    }
+}
 
 // Additional button functions
 function handleEmojiClick() {

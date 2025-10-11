@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Karthika - Simple Chat 💙</title>
+    <title>Hope - Simple Chat 💙</title>
     <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
         <header class="header">
             <div class="header-left">
                 <button id="menuToggle" class="menu-toggle">☰</button>
-                <h1>Karthika 💙</h1>
+                <h1>Hope 💙</h1>
             </div>
             <div class="header-controls">
                 <button id="themeToggle" class="btn-icon" title="Toggle Theme">🌙</button>
@@ -61,7 +61,7 @@
         </div>
 
         <footer class="footer">
-            Made with 💙 by Karthika Team | Karthika Demo
+            Made with 💙 by Hope Team | Hope Demo
         </footer>
     </div>
 
@@ -127,11 +127,11 @@
 
         async function showWelcomeMessage() {
             let userName = localStorage.getItem('userName');
-            let aiName = localStorage.getItem('aiName') || 'Karthika';
+            let aiName = localStorage.getItem('aiName') || 'Hope';
             
             if (!userName) {
                 userName = prompt('Hi! What\'s your name?') || 'Friend';
-                aiName = prompt('What would you like to call your AI companion?') || 'Karthika';
+                aiName = prompt('What would you like to call your AI companion?') || 'Hope';
                 
                 localStorage.setItem('userName', userName);
                 localStorage.setItem('aiName', aiName);
@@ -141,6 +141,9 @@
             }
             
             const welcomeMessage = `Hey there ${userName} 👋, I'm ${aiName} — your caring AI friend! I'm here to chat with you. How are you feeling today?`;
+            
+            // Store AI name globally
+            localStorage.setItem('aiName', aiName);
             addMessage(welcomeMessage, 'ai');
         }
 
@@ -162,7 +165,10 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ message })
+                    body: JSON.stringify({ 
+                        message: message,
+                        user_id: 'guest_user'
+                    })
                 });
                 
                 if (response.ok) {
@@ -183,7 +189,18 @@
 
         function generateAIResponse(userMessage) {
             const userName = localStorage.getItem('userName') || 'Friend';
-            const aiName = localStorage.getItem('aiName') || 'Karthika';
+            let aiName = localStorage.getItem('aiName') || 'Hope';
+            
+            // Check if user wants to change AI name
+            const lowerMessage = userMessage.toLowerCase();
+            if (lowerMessage.includes('change your name') || lowerMessage.includes('rename yourself') || lowerMessage.includes('call you')) {
+                const nameMatch = userMessage.match(/call you ([a-zA-Z]+)/i) || userMessage.match(/name you ([a-zA-Z]+)/i);
+                if (nameMatch) {
+                    aiName = nameMatch[1];
+                    localStorage.setItem('aiName', aiName);
+                    return `Great! You can call me ${aiName} from now on. I love my new name! 😊 - ${aiName}`;
+                }
+            }
             const responses = [
                 `That's really interesting, ${userName}! Tell me more about how you're feeling. - ${aiName}`,
                 `I understand, ${userName}. It sounds like you're going through something important. I'm here to listen. - ${aiName}`,
@@ -378,7 +395,7 @@
         
         async function changeName() {
             const currentName = localStorage.getItem('userName') || 'Friend';
-            const currentAI = localStorage.getItem('aiName') || 'Karthika';
+            const currentAI = localStorage.getItem('aiName') || 'Hope';
             
             const choice = prompt('What would you like to change?\n1 - Your name\n2 - AI name\n3 - Both names\nEnter 1, 2, or 3:');
             
@@ -394,10 +411,15 @@
             }
             
             if (choice === '2' || choice === '3') {
-                const inputAI = prompt(`Current AI name: ${currentAI}\nEnter AI name:`, currentAI);
+                const inputAI = prompt(`Current AI name: ${currentAI}\nEnter new AI name:`, currentAI);
                 if (inputAI && inputAI.trim()) {
                     newAI = inputAI.trim();
                     localStorage.setItem('aiName', newAI);
+                    
+                    // Update page title if needed
+                    if (document.title.includes('Hope')) {
+                        document.title = document.title.replace('Hope', newAI);
+                    }
                 }
             }
             
